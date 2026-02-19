@@ -6,4 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Courier.BusinessLayer\Courier.BusinessLayer.csproj" />
+    <ProjectReference Include="..\Courier.Entities\Courier.Entities.csproj" />
+  </ItemGroup>
+
 </Project>

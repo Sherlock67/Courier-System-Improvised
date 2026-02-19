@@ -13,10 +13,4 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\Courier.BusinessLayer\Courier.BusinessLayer.csproj" />
-    <ProjectReference Include="..\Courier.DataAccessLayer\Courier.DataAccessLayer.csproj" />
-    <ProjectReference Include="..\Courier.Web\Courier.Web.csproj" />
-  </ItemGroup>
-
 </Project>

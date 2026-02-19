@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Courier.Entities\Courier.Entities.csproj" />
+  </ItemGroup>
+
 </Project>
