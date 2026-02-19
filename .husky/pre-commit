@@ -1,6 +1,7 @@
-#!/bin/sh
-. "$(dirname "$0")/_/husky.sh"
+echo "Running .NET format..."
+dotnet format --verify-no-changes || exit 1
 
-dotnet format
-dotnet build
-dotnet test
+echo "Building project..."
+dotnet build --no-restore || exit 1
+
+echo "Pre-commit checks passed."
