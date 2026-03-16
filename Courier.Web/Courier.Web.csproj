@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Courier.BusinessLayer\Courier.BusinessLayer.csproj" />
     <ProjectReference Include="..\Courier.Entities\Courier.Entities.csproj" />
+    <ProjectReference Include="..\Courier.DataAccessLayer\Courier.DataAccessLayer.csproj" />
   </ItemGroup>
 
 </Project>
