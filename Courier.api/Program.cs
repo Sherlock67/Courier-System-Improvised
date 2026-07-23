@@ -32,9 +32,16 @@ builder.Services.AddSwaggerGen(options =>
     options.AddSecurityRequirement(new OpenApiSecurityRequirement { { scheme, Array.Empty<string>() } });
 });
 
-// Database.
+// Database. Set UseInMemoryDatabase to run without SQL Server.
+var useInMemory = builder.Configuration.GetValue<bool>("UseInMemoryDatabase");
 var connectionString = builder.Configuration.GetConnectionString("CourierWebConnectionString");
-builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>(o =>
+{
+    if (useInMemory)
+        o.UseInMemoryDatabase("CourierDemoDb");
+    else
+        o.UseSqlServer(connectionString);
+});
 
 // Bind JWT options and register business-layer services.
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
@@ -62,14 +69,23 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// Apply migrations and seed the bootstrap admin on startup.
+// Prepare the database on startup: in-memory gets a created schema + demo data,
+// SQL Server gets migrations applied plus the bootstrap admin.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    await db.Database.MigrateAsync();
-
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
-    await DbSeeder.SeedAdminAsync(db, hasher);
+
+    if (useInMemory)
+    {
+        await db.Database.EnsureCreatedAsync();
+        await DevDataSeeder.SeedAsync(db, hasher);
+    }
+    else
+    {
+        await db.Database.MigrateAsync();
+        await DbSeeder.SeedAdminAsync(db, hasher);
+    }
 }
 
 // Configure the HTTP request pipeline.

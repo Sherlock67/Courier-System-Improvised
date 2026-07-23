@@ -20,6 +20,7 @@ namespace Courier.BusinessLayer
             services.AddScoped<IMerchantService, MerchantService>();
             services.AddScoped<ICustomerService, CustomerService>();
             services.AddScoped<IOrderService, OrderService>();
+            services.AddScoped<IAnalyticsService, AnalyticsService>();
 
             return services;
         }

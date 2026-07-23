@@ -1,7 +1,9 @@
 @model LoginViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
     ViewData["Title"] = "Sign in";
     Layout = "_AuthLayout";
+    var demoMode = Configuration.GetValue<bool>("UseInMemoryDatabase");
 }
 
 <div class="auth-card">
@@ -56,6 +58,16 @@
         <p class="auth-meta">
             Are you a business? <a asp-controller="Merchant" asp-action="Register" class="auth-link">Register as a merchant</a>
         </p>
+
+        @if (demoMode)
+        {
+            <div class="auth-demo">
+                <div class="auth-demo-title">Demo accounts (in-memory mode)</div>
+                Admin — <code>admin</code> / <code>Admin@@12345</code><br />
+                Customer — <code>customer</code> / <code>Customer@@12345</code><br />
+                Merchant — <code>merchant</code> / <code>Merchant@@12345</code>
+            </div>
+        }
     </div>
 </div>
 

@@ -1,5 +1,6 @@
 using Courier.BusinessLayer;
 using Courier.BusinessLayer.Security;
+using Courier.BusinessLayer.Services;
 using Courier.DataAccessLayer.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +11,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 // Database + business-layer services (reused directly by the MVC controllers).
+// When UseInMemoryDatabase is set, the app runs against an in-memory store so you can
+// explore every page without installing/configuring SQL Server.
+var useInMemory = builder.Configuration.GetValue<bool>("UseInMemoryDatabase");
 var connectionString = builder.Configuration.GetConnectionString("CourierWebConnectionString");
-builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>(o =>
+{
+    if (useInMemory)
+        o.UseInMemoryDatabase("CourierDemoDb");
+    else
+        o.UseSqlServer(connectionString);
+});
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.AddBusinessServices();
@@ -30,6 +40,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
+
+// With the in-memory database, create the schema and seed demo data on startup so
+// every page is usable without a real database.
+if (useInMemory)
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.EnsureCreatedAsync();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    await DevDataSeeder.SeedAsync(db, hasher);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

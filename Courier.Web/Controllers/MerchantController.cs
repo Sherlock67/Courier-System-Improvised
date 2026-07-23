@@ -14,15 +14,18 @@ namespace Courier.Web.Controllers
         private readonly IMerchantService _merchantService;
         private readonly IOrderService _orderService;
         private readonly ICustomerService _customerService;
+        private readonly IAnalyticsService _analyticsService;
 
         public MerchantController(
             IMerchantService merchantService,
             IOrderService orderService,
-            ICustomerService customerService)
+            ICustomerService customerService,
+            IAnalyticsService analyticsService)
         {
             _merchantService = merchantService;
             _orderService = orderService;
             _customerService = customerService;
+            _analyticsService = analyticsService;
         }
 
         private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
@@ -99,8 +102,8 @@ namespace Courier.Web.Controllers
             if (!merchant.Success || merchant.Data is null)
                 return NotFound();
 
-            var recent = await _orderService.GetForMerchantAsync(merchant.Data.MerchantId, 1, 5);
-            return View(new MerchantDashboardViewModel { Merchant = merchant.Data, RecentOrders = recent });
+            var analytics = await _analyticsService.GetMerchantDashboardAsync(merchant.Data.MerchantId);
+            return View(new MerchantDashboardViewModel { Merchant = merchant.Data, Analytics = analytics });
         }
 
         [HttpGet]

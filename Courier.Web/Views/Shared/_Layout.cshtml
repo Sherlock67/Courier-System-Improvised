@@ -1,43 +1,63 @@
-﻿<!DOCTYPE html>
+@{
+    var displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
+                      ?? User.Identity?.Name ?? "";
+    var initial = string.IsNullOrEmpty(displayName) ? "?" : displayName.Substring(0, 1);
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Courier.Web</title>
+    <title>@ViewData["Title"] - Courier</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/Courier.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Courier.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="app-navbar navbar navbar-expand-lg sticky-top">
+            <div class="container">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                            <path d="M3.27 6.96 12 12.01l8.73-5.05" />
+                            <path d="M12 22.08V12" />
+                        </svg>
+                    </span>
+                    Courier
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between" id="mainNav">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+                            </li>
+                        }
                         @if (User.IsInRole("Customer"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Orders" asp-action="Index">My orders</a>
+                                <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="AddressBook" asp-action="Index">Address book</a>
+                                <a class="nav-link" asp-controller="Orders" asp-action="Index">My orders</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="AddressBook" asp-action="Index">Address book</a>
                             </li>
                         }
                         @if (User.IsInRole("Merchant"))
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link text-dark dropdown-toggle" href="#" id="merchantMenu" role="button"
+                                <a class="nav-link dropdown-toggle" href="#" id="merchantMenu" role="button"
                                    data-bs-toggle="dropdown" aria-expanded="false">Merchant</a>
                                 <ul class="dropdown-menu" aria-labelledby="merchantMenu">
                                     <li><a class="dropdown-item" asp-controller="Merchant" asp-action="Dashboard">Dashboard</a></li>
@@ -50,42 +70,44 @@
                         @if (User.IsInRole("Admin") || User.IsInRole("BranchManager"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Customers" asp-action="Index">Customers</a>
+                                <a class="nav-link" asp-controller="Customers" asp-action="Index">Customers</a>
                             </li>
                         }
                         @if (User.IsInRole("Admin"))
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link text-dark dropdown-toggle" href="#" id="adminMenu" role="button"
+                                <a class="nav-link dropdown-toggle" href="#" id="adminMenu" role="button"
                                    data-bs-toggle="dropdown" aria-expanded="false">Admin</a>
                                 <ul class="dropdown-menu" aria-labelledby="adminMenu">
+                                    <li><a class="dropdown-item" asp-controller="Dashboard" asp-action="Index">Dashboard</a></li>
                                     <li><a class="dropdown-item" asp-controller="Users" asp-action="Index">User management</a></li>
                                     <li><a class="dropdown-item" asp-controller="ActivityLogs" asp-action="Index">Activity logs</a></li>
                                 </ul>
                             </li>
                         }
                     </ul>
-                    <ul class="navbar-nav">
+                    <ul class="navbar-nav align-items-lg-center">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Profile" asp-action="Index">
-                                    Hi, @(User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity!.Name)
+                                <a class="nav-link nav-user" asp-controller="Profile" asp-action="Index">
+                                    <span class="nav-avatar">@initial</span>
+                                    <span>@displayName</span>
                                 </a>
                             </li>
-                            <li class="nav-item">
+                            <li class="nav-item ms-lg-2">
                                 <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-link nav-link text-dark">Logout</button>
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Logout</button>
                                 </form>
                             </li>
                         }
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Sign in</a>
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">Sign in</a>
                             </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Account" asp-action="Register">Register</a>
+                            <li class="nav-item ms-lg-2">
+                                <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Register</a>
                             </li>
                         }
                     </ul>
@@ -93,17 +115,18 @@
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Courier.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <main role="main" class="container py-4">
+        @RenderBody()
+    </main>
+
+    <footer class="app-footer">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>&copy; @DateTime.UtcNow.Year Courier</span>
+            <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

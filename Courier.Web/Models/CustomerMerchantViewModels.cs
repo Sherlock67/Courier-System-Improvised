@@ -84,7 +84,7 @@ namespace Courier.Web.Models
     public class MerchantDashboardViewModel
     {
         public MerchantDto Merchant { get; set; } = default!;
-        public IReadOnlyList<OrderDto> RecentOrders { get; set; } = new List<OrderDto>();
+        public MerchantDashboardDto Analytics { get; set; } = default!;
     }
 
     public class MerchantOrdersViewModel

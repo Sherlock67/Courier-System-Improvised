@@ -1,0 +1,170 @@
+@model CustomerDashboardDto
+@{
+    ViewData["Title"] = "My dashboard";
+    var name = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? "there";
+
+    var maxDay = Model.OrdersLast7Days.Count == 0 ? 0 : Model.OrdersLast7Days.Max(d => d.Count);
+    var maxStatus = Model.OrdersByStatus.Count == 0 ? 0 : Model.OrdersByStatus.Max(s => s.Count);
+}
+
+@functions {
+    static int Pct(int value, int max) => max <= 0 ? 0 : (int)Math.Round(value * 100.0 / max);
+    static string Slug(string status) => status.ToLowerInvariant();
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Welcome back, @name</h2>
+        <p class="text-muted mb-0">Here's an overview of your deliveries.</p>
+    </div>
+    <a asp-controller="Orders" asp-action="Book" class="btn btn-primary">+ Book a delivery</a>
+</div>
+
+<!-- KPI tiles -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-tile h-100">
+            <div class="card-body">
+                <div class="stat-top">
+                    <span class="stat-name">My orders</span>
+                    <span class="stat-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                    </span>
+                </div>
+                <div class="stat-value">@Model.TotalOrders</div>
+                <div class="stat-caption">@Model.OrdersLast7DaysTotal in the last 7 days</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-tile h-100">
+            <div class="card-body">
+                <div class="stat-top">
+                    <span class="stat-name">In progress</span>
+                    <span class="stat-badge tone-violet">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+                    </span>
+                </div>
+                <div class="stat-value">@Model.ActiveOrders</div>
+                <div class="stat-caption">@Model.InTransitOrders in transit · @Model.PendingOrders pending</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-tile h-100">
+            <div class="card-body">
+                <div class="stat-top">
+                    <span class="stat-name">Delivered</span>
+                    <span class="stat-badge tone-green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </span>
+                </div>
+                <div class="stat-value">@Model.DeliveredOrders</div>
+                <div class="stat-caption">Completed deliveries</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-tile h-100">
+            <div class="card-body">
+                <div class="stat-top">
+                    <span class="stat-name">Total spent</span>
+                    <span class="stat-badge tone-amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    </span>
+                </div>
+                <div class="stat-value">৳@Model.TotalSpent.ToString("N0")</div>
+                <div class="stat-caption">COD ৳@Model.TotalCod.ToString("N0")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Trend + status -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h5 class="mb-0">My orders — last 7 days</h5>
+                    <span class="text-muted small">@Model.OrdersLast7DaysTotal total</span>
+                </div>
+                @if (maxDay == 0)
+                {
+                    <p class="text-muted py-5 text-center mb-0">No orders in the last 7 days.</p>
+                }
+                else
+                {
+                    <div class="barchart">
+                        @foreach (var d in Model.OrdersLast7Days)
+                        {
+                            <div class="bar-col" title="@d.Label: @d.Count order(s)">
+                                <span class="bar-value">@d.Count</span>
+                                <div class="bar" style="height:@Pct(d.Count, maxDay)%"></div>
+                                <span class="bar-label">@d.Label</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="mb-3">My orders by status</h5>
+                @if (Model.TotalOrders == 0)
+                {
+                    <p class="text-muted py-4 text-center mb-0">You haven't placed any orders yet.</p>
+                }
+                else
+                {
+                    @foreach (var s in Model.OrdersByStatus)
+                    {
+                        <div class="meter-row">
+                            <div class="meter-head">
+                                <span class="meter-label"><span class="meter-dot dot-@Slug(s.Status)"></span>@s.Status</span>
+                                <span class="meter-value">@s.Count</span>
+                            </div>
+                            <div class="meter-track">
+                                <div class="meter-fill fill-@Slug(s.Status)" style="width:@Pct(s.Count, maxStatus)%"></div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent orders + address -->
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">Recent orders</h5>
+                    <a asp-controller="Orders" asp-action="Index" class="small">View all →</a>
+                </div>
+                <partial name="_OrderTable" model="Model.RecentOrders" />
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body d-flex flex-column">
+                <h5 class="mb-3">Delivery addresses</h5>
+                <div class="stat-value mb-1">@Model.AddressCount</div>
+                <p class="text-muted mb-3">saved @(Model.AddressCount == 1 ? "address" : "addresses")</p>
+                @if (!string.IsNullOrEmpty(Model.DefaultAddress))
+                {
+                    <div class="mb-3">
+                        <span class="badge bg-success mb-1">Default</span>
+                        <p class="mb-0">@Model.DefaultAddress</p>
+                    </div>
+                }
+                <a asp-controller="AddressBook" asp-action="Index" class="btn btn-outline-primary mt-auto">Manage address book</a>
+            </div>
+        </div>
+    </div>
+</div>

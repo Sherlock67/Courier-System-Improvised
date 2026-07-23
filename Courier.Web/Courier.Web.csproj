@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.24" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Courier.BusinessLayer\Courier.BusinessLayer.csproj" />
     <ProjectReference Include="..\Courier.Entities\Courier.Entities.csproj" />
     <ProjectReference Include="..\Courier.DataAccessLayer\Courier.DataAccessLayer.csproj" />

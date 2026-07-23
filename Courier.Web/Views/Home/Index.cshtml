@@ -1,8 +1,99 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Home";
+    var isAuth = User.Identity?.IsAuthenticated == true;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<section class="hero mb-5">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge bg-light mb-3">Courier Management System</span>
+            <h1>Ship smarter. Track everything.</h1>
+            <p class="lead">
+                A complete courier platform — customers book deliveries, merchants push shipments,
+                and your team manages it all from one place.
+            </p>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                @if (isAuth)
+                {
+                    <a class="btn btn-light" asp-controller="Profile" asp-action="Index">Go to my account</a>
+                    @if (User.IsInRole("Customer"))
+                    {
+                        <a class="btn btn-outline-light" asp-controller="Orders" asp-action="Book">Book a delivery</a>
+                    }
+                    else if (User.IsInRole("Merchant"))
+                    {
+                        <a class="btn btn-outline-light" asp-controller="Merchant" asp-action="Dashboard">Merchant dashboard</a>
+                    }
+                    else if (User.IsInRole("Admin") || User.IsInRole("BranchManager"))
+                    {
+                        <a class="btn btn-outline-light" asp-controller="Customers" asp-action="Index">Manage customers</a>
+                    }
+                }
+                else
+                {
+                    <a class="btn btn-light" asp-controller="Account" asp-action="Register">Get started</a>
+                    <a class="btn btn-outline-light" asp-controller="Merchant" asp-action="Register">Register as a merchant</a>
+                    <a class="btn btn-outline-light" asp-controller="Account" asp-action="Login">Sign in</a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4 mb-2">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="1" y="3" width="15" height="13" rx="1" /><path d="M16 8h4l3 3v5h-7z" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" />
+                    </svg>
+                </div>
+                <h5>Fast delivery</h5>
+                <p class="text-muted mb-0">Customers book deliveries in seconds and reuse saved addresses from their address book.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                    </svg>
+                </div>
+                <h5>Live order tracking</h5>
+                <p class="text-muted mb-0">Every shipment moves through clear statuses — pending, in transit, delivered — with a full history.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" />
+                    </svg>
+                </div>
+                <h5>Merchant API</h5>
+                <p class="text-muted mb-0">Businesses integrate directly — create and track shipments programmatically with JWT-secured endpoints.</p>
+            </div>
+        </div>
+    </div>
 </div>
+
+@if (!isAuth)
+{
+    <div class="card mt-4">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h5 class="mb-1">Ready to get moving?</h5>
+                <p class="text-muted mb-0">Create a customer account, or register your business as a merchant.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Create account</a>
+                <a class="btn btn-outline-primary" asp-controller="Merchant" asp-action="Register">Become a merchant</a>
+            </div>
+        </div>
+    </div>
+}

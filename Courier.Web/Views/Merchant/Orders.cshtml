@@ -3,19 +3,75 @@
     ViewData["Title"] = "My orders";
 }
 
+@functions {
+    static string Slug(string status) => status.ToLowerInvariant();
+}
+
 @if (TempData["Success"] is string ok)
 {
     <div class="alert alert-success">@ok</div>
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">Orders</h2>
-    <a asp-action="CreateOrder" class="btn btn-primary btn-sm">+ New order</a>
+    <div>
+        <h2 class="mb-1">Orders</h2>
+        <p class="text-muted mb-0">Your shipments, newest first.</p>
+    </div>
+    <a asp-action="CreateOrder" class="btn btn-primary">
+        <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New order
+    </a>
 </div>
 
-<partial name="_OrderTable" model="Model.Orders" />
+<div class="table-responsive">
+    <table class="order-table">
+            <thead>
+                <tr>
+                    <th class="order-accent">Order</th>
+                    <th>Recipient</th>
+                    <th>Item</th>
+                    <th class="text-end">Amount</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Orders.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-5">No orders yet. <a asp-action="CreateOrder">Create your first order</a>.</td></tr>
+            }
+            else
+            {
+                @foreach (var o in Model.Orders)
+                {
+                    var slug = Slug(o.Status);
+                    <tr>
+                        <td class="order-accent accent-@slug">
+                            <div class="order-num">@o.OrderNumber</div>
+                            <div class="order-sub">@o.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                        </td>
+                        <td>
+                            <div class="order-primary">@o.RecipientName</div>
+                            <div class="order-sub">@(string.IsNullOrWhiteSpace(o.RecipientPhone) ? "—" : o.RecipientPhone)</div>
+                        </td>
+                        <td>
+                            <div>@(string.IsNullOrWhiteSpace(o.ItemDescription) ? "—" : o.ItemDescription)</div>
+                            <div class="order-sub">@o.DeliveryAddress</div>
+                        </td>
+                        <td class="text-end">
+                            <div class="order-amount">৳@o.Amount.ToString("N0")</div>
+                            <div class="order-sub">COD ৳@o.CodAmount.ToString("N0")</div>
+                        </td>
+                        <td>
+                            <span class="status-pill sp-@slug"><span class="status-dot"></span>@o.Status</span>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+</div>
 
-<nav class="d-flex justify-content-between align-items-center">
+<nav class="d-flex justify-content-between align-items-center mt-3">
     <span class="text-muted small">Page @Model.Page</span>
     <div class="btn-group">
         @if (Model.Page > 1)
