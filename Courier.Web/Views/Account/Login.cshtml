@@ -1,0 +1,61 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+    Layout = "_AuthLayout";
+}
+
+<div class="auth-card">
+    <div class="auth-header">
+        <div class="auth-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <path d="M3.27 6.96 12 12.01l8.73-5.05" />
+                <path d="M12 22.08V12" />
+            </svg>
+        </div>
+        <h1 class="auth-title">Welcome back</h1>
+        <p class="auth-subtitle">Sign in to your Courier account</p>
+    </div>
+
+    <div class="auth-body-inner">
+        @if (TempData["Info"] is string info)
+        {
+            <div class="alert alert-info auth-alert">@info</div>
+        }
+
+        <form asp-action="Login" method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="auth-validation mb-3"></div>
+
+            <div class="form-floating mb-3">
+                <input asp-for="UsernameOrEmail" class="form-control" placeholder="Username or email" autofocus />
+                <label asp-for="UsernameOrEmail"></label>
+                <span asp-validation-for="UsernameOrEmail" class="auth-validation"></span>
+            </div>
+
+            <div class="form-floating mb-3">
+                <input asp-for="Password" class="form-control" placeholder="Password" />
+                <label asp-for="Password"></label>
+                <span asp-validation-for="Password" class="auth-validation"></span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <label class="auth-check mb-0">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <span>Remember me</span>
+                </label>
+                <a asp-action="ForgotPassword" class="auth-link">Forgot password?</a>
+            </div>
+
+            <button type="submit" class="btn-auth">Sign in</button>
+        </form>
+
+        <p class="auth-meta">
+            Don't have an account? <a asp-action="Register" class="auth-link">Create one</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,74 @@
+@model AdminActivityLogViewModel
+@{
+    ViewData["Title"] = "Activity logs";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Activity logs</h2>
+</div>
+
+@if (Model.UserId is Guid uid)
+{
+    <div class="alert alert-info d-flex justify-content-between align-items-center">
+        <span>Filtered to user <code>@uid</code></span>
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Clear filter</a>
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>When (UTC)</th>
+                <th>Action</th>
+                <th>User</th>
+                <th>Details</th>
+                <th>IP</th>
+            </tr>
+        </thead>
+        <tbody>
+        @if (Model.Logs.Count == 0)
+        {
+            <tr><td colspan="5" class="text-center text-muted py-4">No activity logged.</td></tr>
+        }
+        else
+        {
+            @foreach (var log in Model.Logs)
+            {
+                <tr>
+                    <td class="text-nowrap">@log.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td><span class="badge bg-light text-dark border">@log.Action</span></td>
+                    <td>
+                        @if (log.UserId is Guid logUser)
+                        {
+                            <a asp-action="Index" asp-route-userId="@logUser">@(log.Username ?? logUser.ToString())</a>
+                        }
+                        else
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                    </td>
+                    <td>@log.Details</td>
+                    <td class="text-nowrap">@log.IpAddress</td>
+                </tr>
+            }
+        }
+        </tbody>
+    </table>
+</div>
+
+<nav class="d-flex justify-content-between align-items-center">
+    <span class="text-muted small">Page @Model.Page</span>
+    <div class="btn-group">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-outline-secondary btn-sm"
+               asp-action="Index" asp-route-userId="@Model.UserId" asp-route-page="@(Model.Page - 1)">Previous</a>
+        }
+        @if (Model.HasNextPage)
+        {
+            <a class="btn btn-outline-secondary btn-sm"
+               asp-action="Index" asp-route-userId="@Model.UserId" asp-route-page="@(Model.Page + 1)">Next</a>
+        }
+    </div>
+</nav>

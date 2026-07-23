@@ -1,0 +1,24 @@
+using Courier.BusinessLayer.Security;
+using Courier.BusinessLayer.Services;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Courier.BusinessLayer
+{
+    public static class DependencyInjection
+    {
+        /// <summary>Registers all business-layer services and security helpers.</summary>
+        public static IServiceCollection AddBusinessServices(this IServiceCollection services)
+        {
+            services.AddSingleton<IPasswordHasher, PasswordHasher>();
+            services.AddSingleton<ITokenService, TokenService>();
+
+            services.AddScoped<IActivityLogService, ActivityLogService>();
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IProfileService, ProfileService>();
+            services.AddScoped<IPasswordResetService, PasswordResetService>();
+            services.AddScoped<IUserService, UserService>();
+
+            return services;
+        }
+    }
+}

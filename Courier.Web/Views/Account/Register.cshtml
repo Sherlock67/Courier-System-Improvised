@@ -1,0 +1,90 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create account";
+    Layout = "_AuthLayout";
+}
+
+<div class="auth-card auth-card--wide">
+    <div class="auth-header">
+        <div class="auth-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <path d="M3.27 6.96 12 12.01l8.73-5.05" />
+                <path d="M12 22.08V12" />
+            </svg>
+        </div>
+        <h1 class="auth-title">Create your account</h1>
+        <p class="auth-subtitle">Join Courier in a few quick steps</p>
+    </div>
+
+    <div class="auth-body-inner">
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="auth-validation mb-3"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="FirstName" class="form-control" placeholder="First name" />
+                        <label asp-for="FirstName"></label>
+                    </div>
+                    <span asp-validation-for="FirstName" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="LastName" class="form-control" placeholder="Last name" />
+                        <label asp-for="LastName"></label>
+                    </div>
+                    <span asp-validation-for="LastName" class="auth-validation"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Username" class="form-control" placeholder="Username" />
+                        <label asp-for="Username"></label>
+                    </div>
+                    <span asp-validation-for="Username" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="PhoneNumber" class="form-control" placeholder="Phone number" />
+                        <label asp-for="PhoneNumber"></label>
+                    </div>
+                    <span asp-validation-for="PhoneNumber" class="auth-validation"></span>
+                </div>
+
+                <div class="col-12">
+                    <div class="form-floating">
+                        <input asp-for="Email" class="form-control" placeholder="Email" />
+                        <label asp-for="Email"></label>
+                    </div>
+                    <span asp-validation-for="Email" class="auth-validation"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Password" class="form-control" placeholder="Password" />
+                        <label asp-for="Password"></label>
+                    </div>
+                    <span asp-validation-for="Password" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="ConfirmPassword" class="form-control" placeholder="Confirm password" />
+                        <label asp-for="ConfirmPassword"></label>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="auth-validation"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-auth mt-4">Create account</button>
+        </form>
+
+        <p class="auth-meta">
+            Already have an account? <a asp-action="Login" class="auth-link">Sign in</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
