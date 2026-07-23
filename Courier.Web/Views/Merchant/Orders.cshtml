@@ -1,0 +1,30 @@
+@model MerchantOrdersViewModel
+@{
+    ViewData["Title"] = "My orders";
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Orders</h2>
+    <a asp-action="CreateOrder" class="btn btn-primary btn-sm">+ New order</a>
+</div>
+
+<partial name="_OrderTable" model="Model.Orders" />
+
+<nav class="d-flex justify-content-between align-items-center">
+    <span class="text-muted small">Page @Model.Page</span>
+    <div class="btn-group">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Orders" asp-route-page="@(Model.Page - 1)">Previous</a>
+        }
+        @if (Model.HasNextPage)
+        {
+            <a class="btn btn-outline-secondary btn-sm" asp-action="Orders" asp-route-page="@(Model.Page + 1)">Next</a>
+        }
+    </div>
+</nav>

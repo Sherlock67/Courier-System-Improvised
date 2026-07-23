@@ -1,0 +1,43 @@
+@model Courier.BusinessLayer.Dtos.OrderDto
+@{
+    ViewData["Title"] = $"Order {Model.OrderNumber}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="mb-0">Order <code>@Model.OrderNumber</code></h2>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to orders</a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="mb-3">
+                    <span class="badge bg-secondary fs-6">@Model.Status</span>
+                </div>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Recipient</dt>
+                    <dd class="col-sm-8">@Model.RecipientName @(string.IsNullOrWhiteSpace(Model.RecipientPhone) ? "" : "· " + Model.RecipientPhone)</dd>
+
+                    <dt class="col-sm-4">Delivery address</dt>
+                    <dd class="col-sm-8">@Model.DeliveryAddress</dd>
+
+                    <dt class="col-sm-4">Item</dt>
+                    <dd class="col-sm-8">@(Model.ItemDescription ?? "—")</dd>
+
+                    <dt class="col-sm-4">Merchant</dt>
+                    <dd class="col-sm-8">@(Model.MerchantName ?? "Self-booked")</dd>
+
+                    <dt class="col-sm-4">Amount</dt>
+                    <dd class="col-sm-8">@Model.Amount.ToString("0.00")</dd>
+
+                    <dt class="col-sm-4">COD amount</dt>
+                    <dd class="col-sm-8">@Model.CodAmount.ToString("0.00")</dd>
+
+                    <dt class="col-sm-4">Placed (UTC)</dt>
+                    <dd class="col-sm-8">@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>

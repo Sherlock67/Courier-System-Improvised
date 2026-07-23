@@ -38,6 +38,33 @@
     max-width: 620px;
 }
 
+.auth-card--xwide {
+    max-width: 760px;
+}
+
+.auth-section-title {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 700;
+    color: var(--auth-grad-1);
+    margin: 1.75rem 0 .9rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.auth-section-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(99, 102, 241, .25), transparent);
+}
+
+.auth-section-title:first-child {
+    margin-top: 0;
+}
+
 @keyframes auth-rise {
     from { opacity: 0; transform: translateY(14px); }
     to   { opacity: 1; transform: translateY(0); }

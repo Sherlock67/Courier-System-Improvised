@@ -17,6 +17,9 @@ namespace Courier.BusinessLayer
             services.AddScoped<IProfileService, ProfileService>();
             services.AddScoped<IPasswordResetService, PasswordResetService>();
             services.AddScoped<IUserService, UserService>();
+            services.AddScoped<IMerchantService, MerchantService>();
+            services.AddScoped<ICustomerService, CustomerService>();
+            services.AddScoped<IOrderService, OrderService>();
 
             return services;
         }

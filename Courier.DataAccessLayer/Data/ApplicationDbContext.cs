@@ -15,6 +15,9 @@ namespace Courier.DataAccessLayer.Data
         public DbSet<RefreshToken> RefreshTokens { get; set; } = default!;
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; } = default!;
         public DbSet<ActivityLog> ActivityLogs { get; set; } = default!;
+        public DbSet<Merchant> Merchants { get; set; } = default!;
+        public DbSet<CustomerAddress> CustomerAddresses { get; set; } = default!;
+        public DbSet<Order> Orders { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -60,6 +63,45 @@ namespace Courier.DataAccessLayer.Data
                 entity.HasOne(a => a.User)
                       .WithMany()
                       .HasForeignKey(a => a.UserId)
+                      .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<Merchant>(entity =>
+            {
+                entity.HasIndex(m => m.UserId).IsUnique();
+                entity.HasIndex(m => m.BusinessName);
+                entity.HasOne(m => m.User)
+                      .WithOne()
+                      .HasForeignKey<Merchant>(m => m.UserId)
+                      .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<CustomerAddress>(entity =>
+            {
+                entity.HasIndex(a => a.UserId);
+                entity.HasOne(a => a.User)
+                      .WithMany()
+                      .HasForeignKey(a => a.UserId)
+                      .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<Order>(entity =>
+            {
+                entity.HasIndex(o => o.OrderNumber).IsUnique();
+                entity.HasIndex(o => o.CustomerId);
+                entity.HasIndex(o => o.MerchantId);
+                entity.Property(o => o.Amount).HasPrecision(18, 2);
+                entity.Property(o => o.CodAmount).HasPrecision(18, 2);
+
+                entity.HasOne(o => o.Customer)
+                      .WithMany()
+                      .HasForeignKey(o => o.CustomerId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // Merchant is optional; avoid a second cascade path into Orders.
+                entity.HasOne(o => o.Merchant)
+                      .WithMany(m => m.Orders)
+                      .HasForeignKey(o => o.MerchantId)
                       .OnDelete(DeleteBehavior.SetNull);
             });
 

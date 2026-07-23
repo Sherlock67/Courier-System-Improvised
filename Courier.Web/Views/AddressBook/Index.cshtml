@@ -1,0 +1,70 @@
+@model IReadOnlyList<Courier.BusinessLayer.Dtos.AddressDto>
+@{
+    ViewData["Title"] = "Address book";
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Address book</h2>
+    <a asp-action="Create" class="btn btn-primary btn-sm">+ Add address</a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="text-center text-muted py-5">
+        <p>You have no saved addresses yet.</p>
+        <a asp-action="Create" class="btn btn-outline-primary">Add your first address</a>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var a in Model)
+        {
+            <div class="col-md-6">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <h5 class="mb-1">
+                                @a.Label
+                                @if (a.IsDefault)
+                                {
+                                    <span class="badge bg-success ms-1">Default</span>
+                                }
+                            </h5>
+                        </div>
+                        <p class="mb-1">@a.AddressLine1@(string.IsNullOrWhiteSpace(a.AddressLine2) ? "" : ", " + a.AddressLine2)</p>
+                        <p class="mb-1 text-muted">
+                            @a.City@(string.IsNullOrWhiteSpace(a.State) ? "" : ", " + a.State) @a.PostalCode, @a.Country
+                        </p>
+                        @if (!string.IsNullOrWhiteSpace(a.ContactName) || !string.IsNullOrWhiteSpace(a.ContactPhone))
+                        {
+                            <p class="mb-2 small text-muted">@a.ContactName @(string.IsNullOrWhiteSpace(a.ContactPhone) ? "" : "· " + a.ContactPhone)</p>
+                        }
+                        <div class="btn-group btn-group-sm mt-2">
+                            <a asp-action="Edit" asp-route-id="@a.CustomerAddressId" class="btn btn-outline-primary">Edit</a>
+                            @if (!a.IsDefault)
+                            {
+                                <form asp-action="SetDefault" asp-route-id="@a.CustomerAddressId" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-secondary">Set default</button>
+                                </form>
+                            }
+                            <form asp-action="Delete" asp-route-id="@a.CustomerAddressId" method="post" class="d-inline"
+                                  onsubmit="return confirm('Delete this address?');">
+                                <button type="submit" class="btn btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

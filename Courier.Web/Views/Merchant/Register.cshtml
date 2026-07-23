@@ -1,0 +1,132 @@
+@model MerchantRegisterViewModel
+@{
+    ViewData["Title"] = "Merchant registration";
+    Layout = "_AuthLayout";
+}
+
+<div class="auth-card auth-card--xwide">
+    <div class="auth-header">
+        <div class="auth-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l1.5-5.5A1 1 0 0 1 5.46 3h13.08a1 1 0 0 1 .96.73L21 9" />
+                <path d="M3 9v1a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0V9" />
+                <path d="M4 12.5V20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7.5" />
+                <path d="M9 21v-5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v5" />
+            </svg>
+        </div>
+        <h1 class="auth-title">Become a merchant</h1>
+        <p class="auth-subtitle">Register your business to start shipping with Courier</p>
+    </div>
+
+    <div class="auth-body-inner">
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="auth-validation mb-3"></div>
+
+            <div class="auth-section-title">Business details</div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="BusinessName" class="form-control" placeholder="Business name" />
+                        <label asp-for="BusinessName"></label>
+                    </div>
+                    <span asp-validation-for="BusinessName" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="ContactPerson" class="form-control" placeholder="Contact person" />
+                        <label asp-for="ContactPerson"></label>
+                    </div>
+                    <span asp-validation-for="ContactPerson" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="BusinessEmail" class="form-control" placeholder="Business email" />
+                        <label asp-for="BusinessEmail"></label>
+                    </div>
+                    <span asp-validation-for="BusinessEmail" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="BusinessPhone" class="form-control" placeholder="Business phone" />
+                        <label asp-for="BusinessPhone"></label>
+                    </div>
+                    <span asp-validation-for="BusinessPhone" class="auth-validation"></span>
+                </div>
+                <div class="col-12">
+                    <div class="form-floating">
+                        <input asp-for="BusinessAddress" class="form-control" placeholder="Business address" />
+                        <label asp-for="BusinessAddress"></label>
+                    </div>
+                    <span asp-validation-for="BusinessAddress" class="auth-validation"></span>
+                </div>
+            </div>
+
+            <div class="auth-section-title">Login account</div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="FirstName" class="form-control" placeholder="First name" />
+                        <label asp-for="FirstName"></label>
+                    </div>
+                    <span asp-validation-for="FirstName" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="LastName" class="form-control" placeholder="Last name" />
+                        <label asp-for="LastName"></label>
+                    </div>
+                    <span asp-validation-for="LastName" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Username" class="form-control" placeholder="Username" />
+                        <label asp-for="Username"></label>
+                    </div>
+                    <span asp-validation-for="Username" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Email" class="form-control" placeholder="Email" />
+                        <label asp-for="Email"></label>
+                    </div>
+                    <span asp-validation-for="Email" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="PhoneNumber" class="form-control" placeholder="Phone number" />
+                        <label asp-for="PhoneNumber"></label>
+                    </div>
+                    <span asp-validation-for="PhoneNumber" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6 d-none d-md-block"></div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="Password" class="form-control" placeholder="Password" />
+                        <label asp-for="Password"></label>
+                    </div>
+                    <span asp-validation-for="Password" class="auth-validation"></span>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating">
+                        <input asp-for="ConfirmPassword" class="form-control" placeholder="Confirm password" />
+                        <label asp-for="ConfirmPassword"></label>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="auth-validation"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-auth mt-4">Create merchant account</button>
+        </form>
+
+        <p class="auth-meta">
+            Registering as an individual? <a asp-controller="Account" asp-action="Register" class="auth-link">Customer sign-up</a>
+        </p>
+        <p class="auth-meta">
+            Already have an account? <a asp-controller="Account" asp-action="Login" class="auth-link">Sign in</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
