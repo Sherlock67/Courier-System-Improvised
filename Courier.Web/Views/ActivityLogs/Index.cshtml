@@ -15,9 +15,28 @@
     </div>
 }
 
+@functions {
+    // Group action strings into a semantic tone for coloring.
+    static string ActionTone(string action)
+    {
+        var a = (action ?? "").ToLowerInvariant();
+        if (a.Contains("fail") || a.Contains("delete") || a.Contains("deactivat") || a.Contains("remove"))
+            return "danger";
+        if (a.Contains("password") || a.Contains("reset"))
+            return "security";
+        if (a.Contains("login") || a.Contains("logout") || a == "login" || a == "logout")
+            return "auth";
+        if (a.Contains("creat") || a.Contains("register") || a.Contains("added") || a.Contains("activat"))
+            return "create";
+        if (a.Contains("updat") || a.Contains("chang") || a.Contains("edit"))
+            return "update";
+        return "neutral";
+    }
+}
+
 <div class="table-responsive">
-    <table class="table table-sm table-hover align-middle">
-        <thead class="table-light">
+    <table class="table table-hover align-middle mb-0 log-table">
+        <thead>
             <tr>
                 <th>When (UTC)</th>
                 <th>Action</th>
@@ -29,27 +48,49 @@
         <tbody>
         @if (Model.Logs.Count == 0)
         {
-            <tr><td colspan="5" class="text-center text-muted py-4">No activity logged.</td></tr>
+            <tr><td colspan="5" class="text-center text-muted py-5">No activity logged.</td></tr>
         }
         else
         {
             @foreach (var log in Model.Logs)
             {
+                var tone = ActionTone(log.Action);
                 <tr>
-                    <td class="text-nowrap">@log.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                    <td><span class="badge bg-light text-dark border">@log.Action</span></td>
+                    <td class="log-time accent-@tone">
+                        <div class="log-date">@log.CreatedAtUtc.ToString("MMM d, yyyy")</div>
+                        <div class="log-clock">@log.CreatedAtUtc.ToString("HH:mm:ss")</div>
+                    </td>
+                    <td><span class="log-pill lt-@tone"><span class="log-dot"></span>@log.Action</span></td>
                     <td>
                         @if (log.UserId is Guid logUser)
                         {
-                            <a asp-action="Index" asp-route-userId="@logUser">@(log.Username ?? logUser.ToString())</a>
+                            <a asp-action="Index" asp-route-userId="@logUser" class="log-user-link">@(log.Username ?? logUser.ToString())</a>
                         }
                         else
                         {
                             <span class="text-muted">—</span>
                         }
                     </td>
-                    <td>@log.Details</td>
-                    <td class="text-nowrap">@log.IpAddress</td>
+                    <td class="log-details">
+                        @if (string.IsNullOrWhiteSpace(log.Details))
+                        {
+                            <span class="log-empty">—</span>
+                        }
+                        else
+                        {
+                            @log.Details
+                        }
+                    </td>
+                    <td>
+                        @if (string.IsNullOrWhiteSpace(log.IpAddress))
+                        {
+                            <span class="text-muted">—</span>
+                        }
+                        else
+                        {
+                            <span class="log-ip">@log.IpAddress</span>
+                        }
+                    </td>
                 </tr>
             }
         }

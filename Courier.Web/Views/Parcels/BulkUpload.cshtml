@@ -1,0 +1,101 @@
+@model ParcelBulkUploadViewModel
+@{
+    ViewData["Title"] = "Bulk upload parcels";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-header">
+                <span class="form-header-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+                </span>
+                <div>
+                    <h2 class="mb-0">Bulk upload</h2>
+                    <p class="text-muted mb-0">Create many parcels at once from a CSV or Excel file.</p>
+                </div>
+            </div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to parcels</a>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <form asp-action="BulkUpload" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                    <div class="col">
+                        <label asp-for="File" class="form-label"></label>
+                        <input asp-for="File" type="file" class="form-control" accept=".csv,.xlsx" />
+                        <span asp-validation-for="File" class="text-danger"></span>
+                        <div class="form-text">Accepted: <code>.csv</code> and <code>.xlsx</code>.</div>
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-primary">Upload &amp; import</button>
+                    </div>
+                    <div class="col-auto">
+                        <a asp-action="Template" class="btn btn-outline-secondary">Download template</a>
+                    </div>
+                </form>
+
+                <div class="mt-3 small text-muted">
+                    <strong>Columns</strong> (header row, case-insensitive):
+                    <code>CustomerEmail</code>, <code>RecipientName</code>, <code>RecipientPhone</code>,
+                    <code>DeliveryAddress</code>, <code>ItemDescription</code>, <code>Category</code>,
+                    <code>WeightKg</code>, <code>LengthCm</code>, <code>WidthCm</code>, <code>HeightCm</code>,
+                    <code>Amount</code>, <code>CodAmount</code>, <code>DeliveryInstructions</code>.
+                    <br />CustomerEmail, RecipientName and DeliveryAddress are required; Category must match an existing category name.
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Result is { } result)
+        {
+            <div class="card">
+                <div class="card-body p-4">
+                    <h5 class="card-title mb-3">Import result</h5>
+                    <div class="d-flex gap-3 mb-3">
+                        <span class="status-soft is-active"><span class="status-dot"></span>@result.Created created</span>
+                        @if (result.HasErrors)
+                        {
+                            <span class="status-soft is-inactive"><span class="status-dot"></span>@result.Errors.Count row(s) skipped</span>
+                        }
+                        <span class="text-muted align-self-center">@result.TotalRows data row(s) read</span>
+                    </div>
+
+                    @if (result.TrackingNumbers.Count > 0)
+                    {
+                        <div class="mb-3">
+                            <div class="form-label">Tracking numbers created</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach (var tn in result.TrackingNumbers)
+                                {
+                                    <span class="badge bg-primary">@tn</span>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (result.HasErrors)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th style="width:90px">Row</th><th>Problem</th></tr></thead>
+                                <tbody>
+                                @foreach (var e in result.Errors)
+                                {
+                                    <tr>
+                                        <td>@(e.Row == 0 ? "File" : e.Row.ToString())</td>
+                                        <td class="text-danger">@e.Message</td>
+                                    </tr>
+                                }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

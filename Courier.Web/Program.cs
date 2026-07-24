@@ -51,6 +51,15 @@ if (useInMemory)
     var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
     await DevDataSeeder.SeedAsync(db, hasher);
 }
+else
+{
+    // Real database: ensure the roles and an initial Admin account exist so you can
+    // sign in and assign roles from the User management screen.
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+    await DevDataSeeder.EnsureAdminAsync(db, hasher);
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

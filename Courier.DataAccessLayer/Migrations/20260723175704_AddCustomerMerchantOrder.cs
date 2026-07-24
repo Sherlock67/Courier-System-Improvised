@@ -99,7 +99,7 @@ namespace Courier.DataAccessLayer.Migrations
                         column: x => x.CustomerId,
                         principalTable: "Users",
                         principalColumn: "UserId",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateIndex(

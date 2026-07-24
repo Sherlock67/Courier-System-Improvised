@@ -14,6 +14,15 @@ namespace Courier.BusinessLayer.Dtos
         [Phone, MaxLength(30)] public string RecipientPhone { get; init; } = string.Empty;
         [Required, MaxLength(400)] public string DeliveryAddress { get; init; } = string.Empty;
         [MaxLength(200)] public string? ItemDescription { get; init; }
+
+        /// <summary>Optional parcel category.</summary>
+        public Guid? ParcelCategoryId { get; init; }
+        [Range(0, 100_000)] public decimal? WeightKg { get; init; }
+        [Range(0, 100_000)] public decimal? LengthCm { get; init; }
+        [Range(0, 100_000)] public decimal? WidthCm { get; init; }
+        [Range(0, 100_000)] public decimal? HeightCm { get; init; }
+        [MaxLength(500)] public string? DeliveryInstructions { get; init; }
+
         [Range(0, 1_000_000)] public decimal Amount { get; init; }
         [Range(0, 1_000_000)] public decimal CodAmount { get; init; }
     }
@@ -27,6 +36,7 @@ namespace Courier.BusinessLayer.Dtos
     {
         public Guid OrderId { get; init; }
         public string OrderNumber { get; init; } = string.Empty;
+        public string TrackingNumber { get; init; } = string.Empty;
         public Guid CustomerId { get; init; }
         public string? CustomerName { get; init; }
         public Guid? MerchantId { get; init; }
@@ -35,9 +45,25 @@ namespace Courier.BusinessLayer.Dtos
         public string RecipientPhone { get; init; } = string.Empty;
         public string DeliveryAddress { get; init; } = string.Empty;
         public string? ItemDescription { get; init; }
+        public Guid? ParcelCategoryId { get; init; }
+        public string? ParcelCategoryName { get; init; }
+        public decimal? WeightKg { get; init; }
+        public decimal? LengthCm { get; init; }
+        public decimal? WidthCm { get; init; }
+        public decimal? HeightCm { get; init; }
+        public string? DeliveryInstructions { get; init; }
         public decimal Amount { get; init; }
         public decimal CodAmount { get; init; }
         public string Status { get; init; } = string.Empty;
         public DateTime CreatedAtUtc { get; init; }
+        public int DocumentCount { get; init; }
+
+        /// <summary>Convenience: "30 × 20 × 10 cm" or null when no dimensions set.</summary>
+        public string? DimensionsText =>
+            LengthCm.HasValue || WidthCm.HasValue || HeightCm.HasValue
+                ? $"{Fmt(LengthCm)} × {Fmt(WidthCm)} × {Fmt(HeightCm)} cm"
+                : null;
+
+        private static string Fmt(decimal? v) => v.HasValue ? v.Value.ToString("0.##") : "—";
     }
 }

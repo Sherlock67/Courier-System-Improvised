@@ -1,11 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 
 namespace Courier.DataAccessLayer.Model
 {
     /// <summary>
-    /// A lean courier order/shipment. Enough to support customer order history and merchant
-    /// shipments; a fuller order/shipment module can extend this later.
+    /// A courier order/parcel/shipment. Carries the recipient, delivery, package and
+    /// payment details a parcel needs, plus a scannable tracking number, an optional
+    /// category and any attached documents/images.
     /// </summary>
     public class Order
     {
@@ -16,6 +18,11 @@ namespace Courier.DataAccessLayer.Model
         [Required]
         [MaxLength(30)]
         public string OrderNumber { get; set; } = string.Empty;
+
+        /// <summary>Scannable tracking number, auto-generated and unique (e.g. CMS0012345678).</summary>
+        [Required]
+        [MaxLength(30)]
+        public string TrackingNumber { get; set; } = string.Empty;
 
         /// <summary>The customer (recipient / account owner) this order belongs to.</summary>
         public Guid CustomerId { get; set; }
@@ -39,6 +46,22 @@ namespace Courier.DataAccessLayer.Model
         [MaxLength(200)]
         public string? ItemDescription { get; set; }
 
+        /// <summary>Optional parcel category (Documents, Electronics, Fragile, …).</summary>
+        public Guid? ParcelCategoryId { get; set; }
+        public ParcelCategory? ParcelCategory { get; set; }
+
+        /// <summary>Parcel weight in kilograms.</summary>
+        public decimal? WeightKg { get; set; }
+
+        /// <summary>Parcel dimensions in centimetres.</summary>
+        public decimal? LengthCm { get; set; }
+        public decimal? WidthCm { get; set; }
+        public decimal? HeightCm { get; set; }
+
+        /// <summary>Free-text handling / delivery instructions for the courier.</summary>
+        [MaxLength(500)]
+        public string? DeliveryInstructions { get; set; }
+
         /// <summary>Declared parcel value / order amount.</summary>
         public decimal Amount { get; set; }
 
@@ -49,5 +72,8 @@ namespace Courier.DataAccessLayer.Model
 
         public DateTime CreatedAtUtc { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
+
+        /// <summary>Attached files — parcel photos, invoices, proof of delivery.</summary>
+        public ICollection<ParcelDocument> Documents { get; set; } = new List<ParcelDocument>();
     }
 }

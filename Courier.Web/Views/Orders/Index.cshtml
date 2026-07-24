@@ -3,14 +3,24 @@
     ViewData["Title"] = "My orders";
 }
 
+@functions {
+    static string Slug(string status) => (status ?? "").ToLowerInvariant();
+}
+
 @if (TempData["Success"] is string ok)
 {
     <div class="alert alert-success">@ok</div>
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">My orders</h2>
-    <a asp-action="Book" class="btn btn-primary btn-sm">+ Book delivery</a>
+    <div>
+        <h2 class="mb-1">My orders</h2>
+        <p class="text-muted mb-0">Deliveries you've booked, newest first.</p>
+    </div>
+    <a asp-action="Book" class="btn btn-primary">
+        <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Book delivery
+    </a>
 </div>
 
 @if (Model.Orders.Count == 0)
@@ -23,36 +33,55 @@
 else
 {
     <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead class="table-light">
+        <table class="order-table">
+            <thead>
                 <tr>
-                    <th>Order #</th>
+                    <th class="order-accent">Order</th>
                     <th>Recipient</th>
                     <th>Merchant</th>
                     <th class="text-end">Amount</th>
                     <th>Status</th>
-                    <th>Created (UTC)</th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
             @foreach (var o in Model.Orders)
             {
+                var slug = Slug(o.Status);
                 <tr>
-                    <td class="text-nowrap"><code>@o.OrderNumber</code></td>
-                    <td>@o.RecipientName</td>
-                    <td>@(o.MerchantName ?? "—")</td>
-                    <td class="text-end">@o.Amount.ToString("0.00")</td>
-                    <td><span class="badge bg-secondary">@o.Status</span></td>
-                    <td class="text-nowrap">@o.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
-                    <td class="text-end"><a asp-action="Details" asp-route-id="@o.OrderId" class="btn btn-sm btn-outline-primary">View</a></td>
+                    <td class="order-accent accent-@slug">
+                        <div class="order-num">@o.OrderNumber</div>
+                        <div class="order-sub">@o.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                    </td>
+                    <td>
+                        <div class="order-primary">@o.RecipientName</div>
+                        <div class="order-sub">@(string.IsNullOrWhiteSpace(o.RecipientPhone) ? "—" : o.RecipientPhone)</div>
+                    </td>
+                    <td>
+                        <div>@(string.IsNullOrWhiteSpace(o.MerchantName) ? "—" : o.MerchantName)</div>
+                        <div class="order-sub">@(string.IsNullOrWhiteSpace(o.ItemDescription) ? "—" : o.ItemDescription)</div>
+                    </td>
+                    <td class="text-end">
+                        <div class="order-amount">৳@o.Amount.ToString("N0")</div>
+                        <div class="order-sub">COD ৳@o.CodAmount.ToString("N0")</div>
+                    </td>
+                    <td>
+                        <span class="status-pill sp-@slug"><span class="status-dot"></span>@o.Status</span>
+                    </td>
+                    <td class="text-end">
+                        <div class="row-actions justify-content-end">
+                            <a asp-action="Details" asp-route-id="@o.OrderId" class="icon-btn act-view" title="View order" aria-label="View order">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </a>
+                        </div>
+                    </td>
                 </tr>
             }
             </tbody>
         </table>
     </div>
 
-    <nav class="d-flex justify-content-between align-items-center">
+    <nav class="d-flex justify-content-between align-items-center mt-3">
         <span class="text-muted small">Page @Model.Page</span>
         <div class="btn-group">
             @if (Model.Page > 1)

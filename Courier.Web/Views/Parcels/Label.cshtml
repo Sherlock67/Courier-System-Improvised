@@ -1,0 +1,84 @@
+@model ParcelDetailsViewModel
+@{
+    Layout = null;
+    var p = Model.Parcel;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Label @p.TrackingNumber</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; margin: 0; padding: 24px; color: #111827; background: #f3f4f6; }
+        .label { width: 384px; margin: 0 auto; background: #fff; border: 2px solid #111827; border-radius: 8px; padding: 16px; }
+        .label__head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #111827; padding-bottom: 8px; margin-bottom: 10px; }
+        .brand { font-weight: 800; font-size: 18px; letter-spacing: -.02em; }
+        .cod { font-size: 12px; font-weight: 700; border: 1px solid #111827; border-radius: 4px; padding: 2px 8px; }
+        .row { display: flex; gap: 12px; }
+        .qr { width: 120px; flex: none; }
+        .qr svg { width: 100%; height: auto; }
+        .to { font-size: 13px; line-height: 1.4; }
+        .to .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #6b7280; font-weight: 700; }
+        .to .name { font-weight: 700; font-size: 15px; }
+        .meta { font-size: 11px; color: #374151; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+        .barcode { text-align: center; border-top: 1px dashed #9ca3af; margin-top: 12px; padding-top: 10px; }
+        .barcode svg { max-width: 100%; height: 64px; }
+        .tracking { font-family: ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: 2px; font-size: 16px; margin-top: 4px; }
+        .toolbar { text-align: center; margin: 18px auto 0; }
+        .btn { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px; border: 1px solid #6366f1; background: #6366f1; color: #fff; cursor: pointer; }
+        .btn.secondary { background: #fff; color: #374151; border-color: #d1d5db; }
+        @@media print { body { background: #fff; padding: 0; } .toolbar { display: none; } .label { border: 1px solid #000; } }
+    </style>
+</head>
+<body>
+    <div class="label">
+        <div class="label__head">
+            <span class="brand">Courier</span>
+            @if (p.CodAmount > 0)
+            {
+                <span class="cod">COD ৳@p.CodAmount.ToString("N0")</span>
+            }
+            else
+            {
+                <span class="cod">PREPAID</span>
+            }
+        </div>
+
+        <div class="row">
+            <div class="qr">@Html.Raw(Model.QrSvg)</div>
+            <div class="to">
+                <div class="lbl">Deliver to</div>
+                <div class="name">@p.RecipientName</div>
+                <div>@p.DeliveryAddress</div>
+                @if (!string.IsNullOrWhiteSpace(p.RecipientPhone))
+                {
+                    <div>@p.RecipientPhone</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(p.DeliveryInstructions))
+                {
+                    <div style="margin-top:6px;font-style:italic;color:#374151">“@p.DeliveryInstructions”</div>
+                }
+            </div>
+        </div>
+
+        <div class="meta">
+            @if (!string.IsNullOrWhiteSpace(p.ParcelCategoryName)) { <span><strong>@p.ParcelCategoryName</strong></span> }
+            @if (p.WeightKg.HasValue) { <span>@p.WeightKg.Value.ToString("0.##") kg</span> }
+            @if (p.DimensionsText is not null) { <span>@p.DimensionsText</span> }
+            <span>@p.OrderNumber</span>
+        </div>
+
+        <div class="barcode">
+            @Html.Raw(Model.BarcodeSvg)
+            <div class="tracking">@p.TrackingNumber</div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <button class="btn" onclick="window.print()">Print</button>
+        <button class="btn secondary" onclick="window.close()">Close</button>
+    </div>
+</body>
+</html>

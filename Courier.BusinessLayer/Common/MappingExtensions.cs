@@ -72,6 +72,7 @@ namespace Courier.BusinessLayer.Common
         {
             OrderId = o.OrderId,
             OrderNumber = o.OrderNumber,
+            TrackingNumber = o.TrackingNumber,
             CustomerId = o.CustomerId,
             CustomerName = o.Customer is null ? null : $"{o.Customer.FirstName} {o.Customer.LastName}".Trim(),
             MerchantId = o.MerchantId,
@@ -80,10 +81,39 @@ namespace Courier.BusinessLayer.Common
             RecipientPhone = o.RecipientPhone,
             DeliveryAddress = o.DeliveryAddress,
             ItemDescription = o.ItemDescription,
+            ParcelCategoryId = o.ParcelCategoryId,
+            ParcelCategoryName = o.ParcelCategory?.Name,
+            WeightKg = o.WeightKg,
+            LengthCm = o.LengthCm,
+            WidthCm = o.WidthCm,
+            HeightCm = o.HeightCm,
+            DeliveryInstructions = o.DeliveryInstructions,
             Amount = o.Amount,
             CodAmount = o.CodAmount,
             Status = o.Status.ToString(),
-            CreatedAtUtc = o.CreatedAtUtc
+            CreatedAtUtc = o.CreatedAtUtc,
+            DocumentCount = o.Documents?.Count ?? 0
+        };
+
+        public static ParcelCategoryDto ToDto(this ParcelCategory c) => new()
+        {
+            ParcelCategoryId = c.ParcelCategoryId,
+            Name = c.Name,
+            Description = c.Description,
+            IsActive = c.IsActive,
+            ParcelCount = c.Orders?.Count ?? 0
+        };
+
+        public static ParcelDocumentDto ToDto(this ParcelDocument d) => new()
+        {
+            ParcelDocumentId = d.ParcelDocumentId,
+            OrderId = d.OrderId,
+            FileName = d.FileName,
+            StoredPath = d.StoredPath,
+            ContentType = d.ContentType,
+            SizeBytes = d.SizeBytes,
+            IsImage = d.IsImage,
+            UploadedAtUtc = d.UploadedAtUtc
         };
     }
 }

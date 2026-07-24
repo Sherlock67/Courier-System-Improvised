@@ -1,0 +1,71 @@
+@{
+    var sideName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value
+                   ?? User.Identity?.Name ?? "";
+    var sideInitial = string.IsNullOrEmpty(sideName) ? "?" : sideName.Substring(0, 1);
+}
+@*
+    Sidebar navigation — shown to authenticated users (Admin / Merchant /
+    Customer / BranchManager). Links mirror the role-based menus and are
+    driven by User.IsInRole.
+*@
+<aside class="app-sidebar">
+    <div class="app-sidebar__brand">
+        <a asp-area="" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <path d="M3.27 6.96 12 12.01l8.73-5.05" />
+                    <path d="M12 22.08V12" />
+                </svg>
+            </span>
+            <span>Courier</span>
+        </a>
+    </div>
+
+    <nav class="app-sidebar__nav">
+        <a class="app-sidebar__link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="app-sidebar__section">Administration</div>
+            <a class="app-sidebar__link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+            <a class="app-sidebar__link" asp-controller="Customers" asp-action="Index">Customers</a>
+            <a class="app-sidebar__link" asp-controller="Users" asp-action="Index">User management</a>
+            <a class="app-sidebar__link" asp-controller="ParcelCategories" asp-action="Index">Parcel categories</a>
+            <a class="app-sidebar__link" asp-controller="ActivityLogs" asp-action="Index">Activity logs</a>
+        }
+        else if (User.IsInRole("BranchManager"))
+        {
+            <div class="app-sidebar__section">Branch</div>
+            <a class="app-sidebar__link" asp-controller="Customers" asp-action="Index">Customers</a>
+        }
+
+        @if (User.IsInRole("Merchant"))
+        {
+            <div class="app-sidebar__section">Merchant</div>
+            <a class="app-sidebar__link" asp-controller="Merchant" asp-action="Dashboard">Dashboard</a>
+            <a class="app-sidebar__link" asp-controller="Parcels" asp-action="Index">Parcels</a>
+            <a class="app-sidebar__link" asp-controller="Parcels" asp-action="Create">New parcel</a>
+            <a class="app-sidebar__link" asp-controller="Parcels" asp-action="BulkUpload">Bulk upload</a>
+            <a class="app-sidebar__link" asp-controller="Merchant" asp-action="Edit">Business profile</a>
+        }
+
+        @if (User.IsInRole("Customer"))
+        {
+            <div class="app-sidebar__section">Customer</div>
+            <a class="app-sidebar__link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+            <a class="app-sidebar__link" asp-controller="Orders" asp-action="Index">My orders</a>
+            <a class="app-sidebar__link" asp-controller="AddressBook" asp-action="Index">Address book</a>
+        }
+    </nav>
+
+    <div class="app-sidebar__footer">
+        <a class="app-sidebar__user" asp-controller="Profile" asp-action="Index">
+            <span class="nav-avatar">@sideInitial</span>
+            <span class="app-sidebar__user-name">@sideName</span>
+        </a>
+        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+            <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Logout</button>
+        </form>
+    </div>
+</aside>

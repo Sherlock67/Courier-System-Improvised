@@ -1,0 +1,148 @@
+@model ParcelDetailsViewModel
+@{
+    ViewData["Title"] = $"Parcel {Model.Parcel.TrackingNumber}";
+    var p = Model.Parcel;
+    var slug = p.Status.ToLowerInvariant();
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="form-header">
+        <span class="form-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/>
+            </svg>
+        </span>
+        <div>
+            <h2 class="mb-0">@p.TrackingNumber</h2>
+            <p class="text-muted mb-0">Order @p.OrderNumber · created @p.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</p>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Label" asp-route-id="@p.OrderId" target="_blank" class="btn btn-outline-secondary btn-sm">Print label</a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title mb-0">Parcel details</h5>
+                    <span class="status-pill sp-@slug"><span class="status-dot"></span>@p.Status</span>
+                </div>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Recipient</dt><dd class="col-sm-8">@p.RecipientName</dd>
+                    <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(p.RecipientPhone) ? "—" : p.RecipientPhone)</dd>
+                    <dt class="col-sm-4">Delivery address</dt><dd class="col-sm-8">@p.DeliveryAddress</dd>
+                    <dt class="col-sm-4">Customer</dt><dd class="col-sm-8">@(p.CustomerName ?? "—")</dd>
+                    <dt class="col-sm-4">Category</dt>
+                    <dd class="col-sm-8">
+                        @if (!string.IsNullOrWhiteSpace(p.ParcelCategoryName))
+                        { <span class="badge bg-secondary">@p.ParcelCategoryName</span> }
+                        else { <span class="text-muted">—</span> }
+                    </dd>
+                    <dt class="col-sm-4">Item</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(p.ItemDescription) ? "—" : p.ItemDescription)</dd>
+                    <dt class="col-sm-4">Weight</dt><dd class="col-sm-8">@(p.WeightKg.HasValue ? $"{p.WeightKg.Value:0.##} kg" : "—")</dd>
+                    <dt class="col-sm-4">Dimensions</dt><dd class="col-sm-8">@(p.DimensionsText ?? "—")</dd>
+                    <dt class="col-sm-4">Delivery instructions</dt><dd class="col-sm-8">@(string.IsNullOrWhiteSpace(p.DeliveryInstructions) ? "—" : p.DeliveryInstructions)</dd>
+                    <dt class="col-sm-4">Parcel value</dt><dd class="col-sm-8">৳@p.Amount.ToString("N2")</dd>
+                    <dt class="col-sm-4">Cash on delivery</dt><dd class="col-sm-8 order-amount">৳@p.CodAmount.ToString("N2")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <h5 class="card-title mb-3">Images &amp; documents</h5>
+
+                @if (Model.Documents.Count == 0)
+                {
+                    <p class="text-muted mb-3">No files attached yet.</p>
+                }
+                else
+                {
+                    <div class="row g-3 mb-3">
+                        @foreach (var d in Model.Documents)
+                        {
+                            <div class="col-6 col-md-4">
+                                <div class="doc-card">
+                                    <a asp-action="DownloadDocument" asp-route-id="@d.ParcelDocumentId" target="_blank" class="doc-thumb">
+                                        @if (d.IsImage)
+                                        {
+                                            <img src="@Url.Content("~/" + d.StoredPath)" alt="@d.FileName" />
+                                        }
+                                        else
+                                        {
+                                            <span class="doc-file">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                                            </span>
+                                        }
+                                    </a>
+                                    <div class="doc-meta">
+                                        <div class="doc-name" title="@d.FileName">@d.FileName</div>
+                                        <div class="doc-size">@FormatSize(d.SizeBytes)</div>
+                                    </div>
+                                    <form asp-action="DeleteDocument" asp-route-id="@d.ParcelDocumentId" method="post"
+                                          onsubmit="return confirm('Remove this file?');" class="doc-del">
+                                        <button type="submit" class="icon-btn act-delete" title="Remove" aria-label="Remove file">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <form asp-action="UploadDocument" asp-route-id="@p.OrderId" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                    <div class="col">
+                        <input type="file" name="files" class="form-control" multiple accept="image/*,.pdf" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-outline-primary">Upload</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body p-4 text-center">
+                <h5 class="card-title mb-3">Tracking label</h5>
+
+                <div class="code-panel mb-3">
+                    <div class="qr-holder">@Html.Raw(Model.QrSvg)</div>
+                </div>
+                <div class="code-panel mb-2">
+                    <div class="barcode-holder">@Html.Raw(Model.BarcodeSvg)</div>
+                </div>
+                <div class="tracking-text">@p.TrackingNumber</div>
+
+                <a asp-action="Label" asp-route-id="@p.OrderId" target="_blank" class="btn btn-primary w-100 mt-3">
+                    <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+                    Print shipping label
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    static string FormatSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:0.#} KB";
+        return $"{bytes / (1024.0 * 1024.0):0.#} MB";
+    }
+}

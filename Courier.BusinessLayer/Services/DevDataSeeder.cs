@@ -69,6 +69,13 @@ namespace Courier.BusinessLayer.Services
             };
             db.Merchants.Add(merchant);
 
+            var catDocuments = NewCategory("Documents", "Letters, papers and light document parcels.", now);
+            var catElectronics = NewCategory("Electronics", "Phones, gadgets and electronic goods.", now);
+            var catFragile = NewCategory("Fragile", "Glass, ceramics and breakable items — handle with care.", now);
+            var catFood = NewCategory("Food & Perishable", "Food, groceries and time-sensitive perishables.", now);
+            var catApparel = NewCategory("Apparel", "Clothing, shoes and accessories.", now);
+            db.ParcelCategories.AddRange(catDocuments, catElectronics, catFragile, catFood, catApparel);
+
             db.CustomerAddresses.AddRange(
                 new CustomerAddress
                 {
@@ -106,12 +113,19 @@ namespace Courier.BusinessLayer.Services
                 {
                     OrderId = Guid.NewGuid(),
                     OrderNumber = "ORD-SAMPLE-0001",
+                    TrackingNumber = "CMS1000000001",
                     CustomerId = customer.UserId,
                     MerchantId = null,
                     RecipientName = "Cathy Customer",
                     RecipientPhone = "01711111111",
                     DeliveryAddress = "45 Green Road, Dhaka, Bangladesh",
                     ItemDescription = "Books",
+                    ParcelCategoryId = catDocuments.ParcelCategoryId,
+                    WeightKg = 1.5m,
+                    LengthCm = 30m,
+                    WidthCm = 22m,
+                    HeightCm = 8m,
+                    DeliveryInstructions = "Leave with building reception if not home.",
                     Amount = 1200m,
                     CodAmount = 1200m,
                     Status = OrderStatus.Delivered,
@@ -122,12 +136,19 @@ namespace Courier.BusinessLayer.Services
                 {
                     OrderId = Guid.NewGuid(),
                     OrderNumber = "ORD-SAMPLE-0002",
+                    TrackingNumber = "CMS1000000002",
                     CustomerId = customer.UserId,
                     MerchantId = merchant.MerchantId,
                     RecipientName = "Cathy Customer",
                     RecipientPhone = "01711111111",
                     DeliveryAddress = "9 Business Avenue, Dhaka, Bangladesh",
-                    ItemDescription = "Electronics",
+                    ItemDescription = "Wireless headphones",
+                    ParcelCategoryId = catElectronics.ParcelCategoryId,
+                    WeightKg = 0.4m,
+                    LengthCm = 20m,
+                    WidthCm = 18m,
+                    HeightCm = 9m,
+                    DeliveryInstructions = "Fragile — do not drop.",
                     Amount = 5400m,
                     CodAmount = 5400m,
                     Status = OrderStatus.InTransit,
@@ -138,18 +159,82 @@ namespace Courier.BusinessLayer.Services
                 {
                     OrderId = Guid.NewGuid(),
                     OrderNumber = "ORD-SAMPLE-0003",
+                    TrackingNumber = "CMS1000000003",
                     CustomerId = customer.UserId,
                     MerchantId = merchant.MerchantId,
                     RecipientName = "Cathy Customer",
                     RecipientPhone = "01711111111",
                     DeliveryAddress = "45 Green Road, Dhaka, Bangladesh",
                     ItemDescription = "Groceries",
+                    ParcelCategoryId = catFood.ParcelCategoryId,
+                    WeightKg = 3.2m,
                     Amount = 800m,
                     CodAmount = 0m,
                     Status = OrderStatus.Pending,
                     CreatedAtUtc = now,
                     UpdatedAtUtc = now
                 });
+
+            await db.SaveChangesAsync();
+        }
+
+        private static ParcelCategory NewCategory(string name, string description, DateTime now) => new()
+        {
+            ParcelCategoryId = Guid.NewGuid(),
+            Name = name,
+            Description = description,
+            IsActive = true,
+            CreatedAtUtc = now,
+            UpdatedAtUtc = now
+        };
+
+        /// <summary>
+        /// Minimal bootstrap for a real (SQL Server) database: makes sure the roles exist
+        /// and that there is at least one Admin account to sign in with and assign roles.
+        /// Does NOT add sample customers/merchants/orders. Safe to call on every startup.
+        /// </summary>
+        public static async Task EnsureAdminAsync(ApplicationDbContext db, IPasswordHasher hasher)
+        {
+            await EnsureRolesAsync(db);
+            await EnsureParcelCategoriesAsync(db);
+
+            if (await db.Users.AnyAsync(u => u.RoleId == (int)RoleType.Admin))
+                return; // an admin already exists
+
+            hasher.CreateHash(AdminPassword, out var hash, out var salt);
+            var now = DateTime.UtcNow;
+            db.Users.Add(new User
+            {
+                UserId = Guid.NewGuid(),
+                FirstName = "System",
+                LastName = "Administrator",
+                Username = AdminLogin,
+                Email = "admin@courier.local",
+                PhoneNumber = "01700000000",
+                PasswordHash = hash,
+                PasswordSalt = salt,
+                IsActive = true,
+                RoleId = (int)RoleType.Admin,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        /// <summary>Seeds the default parcel categories if none exist yet.</summary>
+        private static async Task EnsureParcelCategoriesAsync(ApplicationDbContext db)
+        {
+            if (await db.ParcelCategories.AnyAsync())
+                return;
+
+            var now = DateTime.UtcNow;
+            db.ParcelCategories.AddRange(
+                NewCategory("Documents", "Letters, papers and light document parcels.", now),
+                NewCategory("Electronics", "Phones, gadgets and electronic goods.", now),
+                NewCategory("Fragile", "Glass, ceramics and breakable items — handle with care.", now),
+                NewCategory("Food & Perishable", "Food, groceries and time-sensitive perishables.", now),
+                NewCategory("Apparel", "Clothing, shoes and accessories.", now));
 
             await db.SaveChangesAsync();
         }

@@ -1,19 +1,12 @@
 @model IReadOnlyList<Courier.BusinessLayer.Dtos.OrderDto>
 
 @functions {
-    static string StatusClass(string status) => status switch
-    {
-        "Delivered" => "bg-success",
-        "Cancelled" or "Returned" => "bg-danger",
-        "InTransit" or "PickedUp" => "bg-info text-dark",
-        "Confirmed" => "bg-primary",
-        _ => "bg-secondary"
-    };
+    static string Slug(string status) => (status ?? "").ToLowerInvariant();
 }
 
 <div class="table-responsive">
-    <table class="table table-sm table-hover align-middle">
-        <thead class="table-light">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
             <tr>
                 <th>Order #</th>
                 <th>Recipient</th>
@@ -33,14 +26,15 @@
         {
             @foreach (var o in Model)
             {
+                var slug = Slug(o.Status);
                 <tr>
-                    <td class="text-nowrap"><code>@o.OrderNumber</code></td>
-                    <td>@o.RecipientName</td>
-                    <td>@(o.MerchantName ?? "—")</td>
-                    <td class="text-end">@o.Amount.ToString("0.00")</td>
-                    <td class="text-end">@o.CodAmount.ToString("0.00")</td>
-                    <td><span class="badge @StatusClass(o.Status)">@o.Status</span></td>
-                    <td class="text-nowrap">@o.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td><span class="order-num">@o.OrderNumber</span></td>
+                    <td class="fw-semibold">@o.RecipientName</td>
+                    <td>@(string.IsNullOrWhiteSpace(o.MerchantName) ? Html.Raw("<span class=\"text-muted\">—</span>") : (object)o.MerchantName)</td>
+                    <td class="text-end order-amount">৳@o.Amount.ToString("N0")</td>
+                    <td class="text-end">৳@o.CodAmount.ToString("N0")</td>
+                    <td><span class="status-pill sp-@slug"><span class="status-dot"></span>@o.Status</span></td>
+                    <td class="text-nowrap text-muted">@o.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
                 </tr>
             }
         }

@@ -17,23 +17,42 @@
     <div class="alert alert-danger">@err</div>
 }
 
-<form asp-action="Index" method="get" class="row g-2 align-items-end mb-3">
-    <div class="col-auto">
-        <label class="form-label mb-1">Filter by role</label>
-        <select name="roleId" asp-items="Model.RoleOptions" class="form-select" onchange="this.form.submit()"></select>
-    </div>
-    <div class="col-auto">
-        <button type="submit" class="btn btn-outline-secondary">Apply</button>
+<form asp-action="Index" method="get" class="mb-3">
+    <div class="filter-bar">
+        <span class="filter-bar__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>
+        </span>
+        <label for="RoleId" class="filter-bar__label">Filter by role</label>
+        <select id="RoleId" asp-for="RoleId" asp-items="Model.RoleOptions" class="filter-select" onchange="this.form.submit()"></select>
+        <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Apply</button></noscript>
     </div>
 </form>
 
+@functions {
+    static string Initials(string first, string last)
+    {
+        var a = string.IsNullOrWhiteSpace(first) ? "" : first.Trim()[..1];
+        var b = string.IsNullOrWhiteSpace(last) ? "" : last.Trim()[..1];
+        var s = (a + b).ToUpperInvariant();
+        return string.IsNullOrEmpty(s) ? "?" : s;
+    }
+    static string RoleClass(string role) => "role-" + (role ?? "").ToLowerInvariant() switch
+    {
+        "admin" => "admin",
+        "merchant" => "merchant",
+        "customer" => "customer",
+        "rider" => "rider",
+        "courier" => "courier",
+        _ => "default",
+    };
+}
+
 <div class="table-responsive">
-    <table class="table table-hover align-middle">
-        <thead class="table-light">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
             <tr>
-                <th>Name</th>
+                <th>User</th>
                 <th>Username</th>
-                <th>Email</th>
                 <th>Role</th>
                 <th>Status</th>
                 <th class="text-end">Actions</th>
@@ -42,45 +61,60 @@
         <tbody>
         @if (Model.Users.Count == 0)
         {
-            <tr><td colspan="6" class="text-center text-muted py-4">No users found.</td></tr>
+            <tr><td colspan="5" class="text-center text-muted py-5">No users found.</td></tr>
         }
         else
         {
             @foreach (var u in Model.Users)
             {
                 <tr>
-                    <td>@u.FirstName @u.LastName</td>
-                    <td>@u.Username</td>
-                    <td>@u.Email</td>
-                    <td><span class="badge bg-secondary">@u.Role</span></td>
+                    <td>
+                        <div class="user-cell">
+                            <span class="user-avatar @(u.IsActive ? "" : "is-inactive")">@Initials(u.FirstName, u.LastName)</span>
+                            <div class="user-cell__meta">
+                                <div class="user-cell__name">@u.FirstName @u.LastName</div>
+                                <div class="user-cell__sub">@u.Email</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-muted">@u.Username</td>
+                    <td><span class="role-pill @RoleClass(u.Role)"><span class="role-dot"></span>@u.Role</span></td>
                     <td>
                         @if (u.IsActive)
                         {
-                            <span class="badge bg-success">Active</span>
+                            <span class="status-soft is-active"><span class="status-dot"></span>Active</span>
                         }
                         else
                         {
-                            <span class="badge bg-danger">Inactive</span>
+                            <span class="status-soft is-inactive"><span class="status-dot"></span>Inactive</span>
                         }
                     </td>
                     <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-                            <a asp-action="Edit" asp-route-id="@u.UserId" class="btn btn-outline-primary">Edit</a>
+                        <div class="row-actions justify-content-end">
+                            <a asp-action="Edit" asp-route-id="@u.UserId" class="icon-btn act-edit" title="Edit user" aria-label="Edit user">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                            </a>
                             @if (u.IsActive)
                             {
-                                <form asp-action="Deactivate" asp-route-id="@u.UserId" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-warning">Deactivate</button>
+                                <form asp-action="Deactivate" asp-route-id="@u.UserId" method="post">
+                                    <button type="submit" class="icon-btn act-off" title="Deactivate user" aria-label="Deactivate user">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                                    </button>
                                 </form>
                             }
                             else
                             {
-                                <form asp-action="Activate" asp-route-id="@u.UserId" method="post" class="d-inline">
-                                    <button type="submit" class="btn btn-outline-success">Activate</button>
+                                <form asp-action="Activate" asp-route-id="@u.UserId" method="post">
+                                    <button type="submit" class="icon-btn act-on" title="Activate user" aria-label="Activate user">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                                    </button>
                                 </form>
                             }
-                            <form asp-action="Delete" asp-route-id="@u.UserId" method="post" class="d-inline"
+                            <form asp-action="Delete" asp-route-id="@u.UserId" method="post"
                                   onsubmit="return confirm('Delete user @u.Username? This cannot be undone.');">
-                                <button type="submit" class="btn btn-outline-danger">Delete</button>
+                                <button type="submit" class="icon-btn act-delete" title="Delete user" aria-label="Delete user">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                </button>
                             </form>
                         </div>
                     </td>

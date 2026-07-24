@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Courier.DataAccessLayer.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260723092227_AddCustomerMerchantOrder")]
-    partial class AddCustomerMerchantOrder
+    [Migration("20260724130802_AddParcelManagement")]
+    partial class AddParcelManagement
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -198,9 +198,21 @@ namespace Courier.DataAccessLayer.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
+                    b.Property<string>("DeliveryInstructions")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal?>("HeightCm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<string>("ItemDescription")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal?>("LengthCm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<Guid?>("MerchantId")
                         .HasColumnType("uniqueidentifier");
@@ -209,6 +221,9 @@ namespace Courier.DataAccessLayer.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("ParcelCategoryId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("RecipientName")
                         .IsRequired()
@@ -223,8 +238,21 @@ namespace Courier.DataAccessLayer.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("TrackingNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<DateTime>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasPrecision(10, 3)
+                        .HasColumnType("decimal(10,3)");
+
+                    b.Property<decimal?>("WidthCm")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.HasKey("OrderId");
 
@@ -235,7 +263,84 @@ namespace Courier.DataAccessLayer.Migrations
                     b.HasIndex("OrderNumber")
                         .IsUnique();
 
+                    b.HasIndex("ParcelCategoryId");
+
+                    b.HasIndex("TrackingNumber")
+                        .IsUnique();
+
                     b.ToTable("Orders");
+                });
+
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.ParcelCategory", b =>
+                {
+                    b.Property<Guid>("ParcelCategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ParcelCategoryId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ParcelCategories");
+                });
+
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.ParcelDocument", b =>
+                {
+                    b.Property<Guid>("ParcelDocumentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<bool>("IsImage")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoredPath")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<DateTime>("UploadedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ParcelDocumentId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("ParcelDocuments");
                 });
 
             modelBuilder.Entity("Courier.DataAccessLayer.Model.PasswordResetToken", b =>
@@ -466,7 +571,7 @@ namespace Courier.DataAccessLayer.Migrations
                     b.HasOne("Courier.DataAccessLayer.Model.User", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Courier.DataAccessLayer.Model.Merchant", "Merchant")
@@ -474,9 +579,27 @@ namespace Courier.DataAccessLayer.Migrations
                         .HasForeignKey("MerchantId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Courier.DataAccessLayer.Model.ParcelCategory", "ParcelCategory")
+                        .WithMany("Orders")
+                        .HasForeignKey("ParcelCategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Customer");
 
                     b.Navigation("Merchant");
+
+                    b.Navigation("ParcelCategory");
+                });
+
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.ParcelDocument", b =>
+                {
+                    b.HasOne("Courier.DataAccessLayer.Model.Order", "Order")
+                        .WithMany("Documents")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("Courier.DataAccessLayer.Model.PasswordResetToken", b =>
@@ -513,6 +636,16 @@ namespace Courier.DataAccessLayer.Migrations
                 });
 
             modelBuilder.Entity("Courier.DataAccessLayer.Model.Merchant", b =>
+                {
+                    b.Navigation("Orders");
+                });
+
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.Order", b =>
+                {
+                    b.Navigation("Documents");
+                });
+
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.ParcelCategory", b =>
                 {
                     b.Navigation("Orders");
                 });

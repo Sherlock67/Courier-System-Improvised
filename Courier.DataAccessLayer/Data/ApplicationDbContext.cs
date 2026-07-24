@@ -18,6 +18,8 @@ namespace Courier.DataAccessLayer.Data
         public DbSet<Merchant> Merchants { get; set; } = default!;
         public DbSet<CustomerAddress> CustomerAddresses { get; set; } = default!;
         public DbSet<Order> Orders { get; set; } = default!;
+        public DbSet<ParcelCategory> ParcelCategories { get; set; } = default!;
+        public DbSet<ParcelDocument> ParcelDocuments { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -88,21 +90,48 @@ namespace Courier.DataAccessLayer.Data
             modelBuilder.Entity<Order>(entity =>
             {
                 entity.HasIndex(o => o.OrderNumber).IsUnique();
+                entity.HasIndex(o => o.TrackingNumber).IsUnique();
                 entity.HasIndex(o => o.CustomerId);
                 entity.HasIndex(o => o.MerchantId);
                 entity.Property(o => o.Amount).HasPrecision(18, 2);
                 entity.Property(o => o.CodAmount).HasPrecision(18, 2);
+                entity.Property(o => o.WeightKg).HasPrecision(10, 3);
+                entity.Property(o => o.LengthCm).HasPrecision(10, 2);
+                entity.Property(o => o.WidthCm).HasPrecision(10, 2);
+                entity.Property(o => o.HeightCm).HasPrecision(10, 2);
 
+                // Restrict (not Cascade): a second cascade path into Orders already
+                // exists via Merchant, and SQL Server forbids multiple cascade paths.
                 entity.HasOne(o => o.Customer)
                       .WithMany()
                       .HasForeignKey(o => o.CustomerId)
-                      .OnDelete(DeleteBehavior.Cascade);
+                      .OnDelete(DeleteBehavior.Restrict);
 
                 // Merchant is optional; avoid a second cascade path into Orders.
                 entity.HasOne(o => o.Merchant)
                       .WithMany(m => m.Orders)
                       .HasForeignKey(o => o.MerchantId)
                       .OnDelete(DeleteBehavior.SetNull);
+
+                // Category is optional; keep parcels when a category is removed.
+                entity.HasOne(o => o.ParcelCategory)
+                      .WithMany(c => c.Orders)
+                      .HasForeignKey(o => o.ParcelCategoryId)
+                      .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<ParcelCategory>(entity =>
+            {
+                entity.HasIndex(c => c.Name).IsUnique();
+            });
+
+            modelBuilder.Entity<ParcelDocument>(entity =>
+            {
+                entity.HasIndex(d => d.OrderId);
+                entity.HasOne(d => d.Order)
+                      .WithMany(o => o.Documents)
+                      .HasForeignKey(d => d.OrderId)
+                      .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Seed the canonical roles. Values mirror the RoleType enum.

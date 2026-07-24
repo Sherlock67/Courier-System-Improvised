@@ -19,47 +19,78 @@
     </div>
 </form>
 
+@functions {
+    static string Initials(string first, string last)
+    {
+        var a = string.IsNullOrWhiteSpace(first) ? "" : first.Trim()[..1];
+        var b = string.IsNullOrWhiteSpace(last) ? "" : last.Trim()[..1];
+        var s = (a + b).ToUpperInvariant();
+        return string.IsNullOrEmpty(s) ? "?" : s;
+    }
+}
+
 <div class="table-responsive">
-    <table class="table table-hover align-middle">
-        <thead class="table-light">
+    <table class="table table-hover align-middle mb-0">
+        <thead>
             <tr>
-                <th>Name</th>
+                <th>Customer</th>
                 <th>Username</th>
-                <th>Email</th>
                 <th>Phone</th>
-                <th class="text-end">Orders</th>
-                <th class="text-end">Addresses</th>
+                <th class="text-center">Orders</th>
+                <th class="text-center">Addresses</th>
                 <th>Status</th>
-                <th></th>
+                <th class="text-end">Actions</th>
             </tr>
         </thead>
         <tbody>
         @if (Model.Results.Count == 0)
         {
-            <tr><td colspan="8" class="text-center text-muted py-4">No customers found.</td></tr>
+            <tr><td colspan="7" class="text-center text-muted py-5">No customers found.</td></tr>
         }
         else
         {
             @foreach (var c in Model.Results)
             {
                 <tr>
-                    <td>@c.FirstName @c.LastName</td>
-                    <td>@c.Username</td>
-                    <td>@c.Email</td>
-                    <td>@(string.IsNullOrWhiteSpace(c.PhoneNumber) ? "—" : c.PhoneNumber)</td>
-                    <td class="text-end">@c.OrderCount</td>
-                    <td class="text-end">@c.AddressCount</td>
                     <td>
-                        @if (c.IsActive)
+                        <div class="user-cell">
+                            <span class="user-avatar @(c.IsActive ? "" : "is-inactive")">@Initials(c.FirstName, c.LastName)</span>
+                            <div class="user-cell__meta">
+                                <div class="user-cell__name">@c.FirstName @c.LastName</div>
+                                <div class="user-cell__sub">@c.Email</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-muted">@c.Username</td>
+                    <td>
+                        @if (string.IsNullOrWhiteSpace(c.PhoneNumber))
                         {
-                            <span class="badge bg-success">Active</span>
+                            <span class="text-muted">—</span>
                         }
                         else
                         {
-                            <span class="badge bg-danger">Inactive</span>
+                            @c.PhoneNumber
                         }
                     </td>
-                    <td class="text-end"><a asp-action="Details" asp-route-id="@c.UserId" class="btn btn-sm btn-outline-primary">View</a></td>
+                    <td class="text-center"><span class="count-chip @(c.OrderCount == 0 ? "is-zero" : "")">@c.OrderCount</span></td>
+                    <td class="text-center"><span class="count-chip @(c.AddressCount == 0 ? "is-zero" : "")">@c.AddressCount</span></td>
+                    <td>
+                        @if (c.IsActive)
+                        {
+                            <span class="status-soft is-active"><span class="status-dot"></span>Active</span>
+                        }
+                        else
+                        {
+                            <span class="status-soft is-inactive"><span class="status-dot"></span>Inactive</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <div class="row-actions justify-content-end">
+                            <a asp-action="Details" asp-route-id="@c.UserId" class="icon-btn act-view" title="View customer" aria-label="View customer">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </a>
+                        </div>
+                    </td>
                 </tr>
             }
         }

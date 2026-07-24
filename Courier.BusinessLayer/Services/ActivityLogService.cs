@@ -23,10 +23,20 @@ namespace Courier.BusinessLayer.Services
 
         public async Task LogAsync(string action, Guid? userId, string? details = null, string? ipAddress = null)
         {
+            // Only attribute the log to a user that actually exists. An empty id, or a
+            // stale/orphaned actor id (e.g. an auth cookie whose user was removed), would
+            // otherwise violate FK_ActivityLogs_Users_UserId. The column is nullable, so
+            // fall back to an unattributed log instead of failing the whole request.
+            Guid? actorId = userId;
+            if (actorId == Guid.Empty)
+                actorId = null;
+            else if (actorId.HasValue && !await _db.Users.AnyAsync(u => u.UserId == actorId.Value))
+                actorId = null;
+
             var log = new ActivityLog
             {
                 ActivityLogId = Guid.NewGuid(),
-                UserId = userId,
+                UserId = actorId,
                 Action = action,
                 Details = details,
                 IpAddress = ipAddress,
