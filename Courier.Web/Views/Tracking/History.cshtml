@@ -1,0 +1,174 @@
+@model DeliveryHistoryDto
+@{
+    ViewData["Title"] = "Delivery history";
+}
+
+@functions {
+    static string Slug(string status) => (status ?? "").ToLowerInvariant();
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h2 class="mb-1">Delivery history</h2>
+        <p class="text-muted mb-0">Parcels that have finished their journey — delivered, returned or cancelled.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-primary">
+        <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Track a parcel
+    </a>
+</div>
+
+<!-- Lifetime totals -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-tile h-100">
+            <div class="card-body">
+                <div class="stat-top">
+                    <span class="stat-name">Delivered</span>
+                    <span class="stat-badge tone-green">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </span>
+                </div>
+                <div class="stat-value">@Model.DeliveredCount</div>
+                <div class="stat-caption">@Model.InProgressCount still on the way</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-tile h-100">
+            <div class="card-body">
+                <div class="stat-top">
+                    <span class="stat-name">Average transit</span>
+                    <span class="stat-badge tone-violet">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </span>
+                </div>
+                <div class="stat-value">@(Model.AverageTransitDays?.ToString("0.#") ?? "—")</div>
+                <div class="stat-caption">days from booking to doorstep</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-tile h-100">
+            <div class="card-body">
+                <div class="stat-top">
+                    <span class="stat-name">On time</span>
+                    <span class="stat-badge tone-amber">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </span>
+                </div>
+                <div class="stat-value">@(Model.OnTimePercent.HasValue ? $"{Model.OnTimePercent}%" : "—")</div>
+                <div class="stat-caption">delivered by the estimated date</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card stat-tile h-100">
+            <div class="card-body">
+                <div class="stat-top">
+                    <span class="stat-name">Not delivered</span>
+                    <span class="stat-badge">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+                    </span>
+                </div>
+                <div class="stat-value">@(Model.ReturnedCount + Model.CancelledCount)</div>
+                <div class="stat-caption">@Model.ReturnedCount returned · @Model.CancelledCount cancelled</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            <p class="mb-2">No completed deliveries yet.</p>
+            <a asp-action="Index" class="btn btn-outline-primary">Track a parcel in progress</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="order-table">
+                    <thead>
+                        <tr>
+                            <th class="order-accent">Tracking</th>
+                            <th>Item</th>
+                            <th>Delivered to</th>
+                            <th>Completed</th>
+                            <th class="text-end">Amount</th>
+                            <th>Outcome</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var h in Model.Items)
+                    {
+                        var slug = Slug(h.Status);
+                        <tr>
+                            <td class="order-accent accent-@slug">
+                                <div class="order-num">@h.TrackingNumber</div>
+                                <div class="order-sub">booked @h.CreatedAtUtc.ToString("dd MMM yyyy")</div>
+                            </td>
+                            <td>
+                                <div class="order-primary">@(string.IsNullOrWhiteSpace(h.ItemDescription) ? "Parcel" : h.ItemDescription)</div>
+                                <div class="order-sub">@(string.IsNullOrWhiteSpace(h.MerchantName) ? "Self-booked" : h.MerchantName)</div>
+                            </td>
+                            <td>
+                                <div>@h.RecipientName</div>
+                                <div class="order-sub">@(h.LastLocation ?? h.DeliveryAddress)</div>
+                            </td>
+                            <td>
+                                @if (h.DeliveredAtUtc.HasValue)
+                                {
+                                    <div>@h.DeliveredAtUtc.Value.ToString("dd MMM yyyy")</div>
+                                    <div class="order-sub">
+                                        @h.TransitDays day@(h.TransitDays == 1 ? "" : "s") in transit
+                                        @if (h.DeliveredOnTime == true)
+                                        {
+                                            <span class="text-success"> · on time</span>
+                                        }
+                                        else if (h.DeliveredOnTime == false)
+                                        {
+                                            <span class="text-danger"> · late</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="order-amount">৳@h.Amount.ToString("N0")</div>
+                                <div class="order-sub">COD ৳@h.CodAmount.ToString("N0")</div>
+                            </td>
+                            <td><span class="status-pill sp-@slug"><span class="status-dot"></span>@h.Status</span></td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@h.TrackingNumber" class="btn btn-outline-secondary btn-sm">Timeline</a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <nav class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted small">Page @Model.Page</span>
+        <div class="btn-group">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="History" asp-route-page="@(Model.Page - 1)">Previous</a>
+            }
+            @if (Model.HasNextPage)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="History" asp-route-page="@(Model.Page + 1)">Next</a>
+            }
+        </div>
+    </nav>
+}

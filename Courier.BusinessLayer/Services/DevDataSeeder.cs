@@ -108,75 +108,115 @@ namespace Courier.BusinessLayer.Services
                     UpdatedAtUtc = now
                 });
 
-            db.Orders.AddRange(
-                new Order
-                {
-                    OrderId = Guid.NewGuid(),
-                    OrderNumber = "ORD-SAMPLE-0001",
-                    TrackingNumber = "CMS1000000001",
-                    CustomerId = customer.UserId,
-                    MerchantId = null,
-                    RecipientName = "Cathy Customer",
-                    RecipientPhone = "01711111111",
-                    DeliveryAddress = "45 Green Road, Dhaka, Bangladesh",
-                    ItemDescription = "Books",
-                    ParcelCategoryId = catDocuments.ParcelCategoryId,
-                    WeightKg = 1.5m,
-                    LengthCm = 30m,
-                    WidthCm = 22m,
-                    HeightCm = 8m,
-                    DeliveryInstructions = "Leave with building reception if not home.",
-                    Amount = 1200m,
-                    CodAmount = 1200m,
-                    Status = OrderStatus.Delivered,
-                    CreatedAtUtc = now.AddDays(-6),
-                    UpdatedAtUtc = now.AddDays(-4)
-                },
-                new Order
-                {
-                    OrderId = Guid.NewGuid(),
-                    OrderNumber = "ORD-SAMPLE-0002",
-                    TrackingNumber = "CMS1000000002",
-                    CustomerId = customer.UserId,
-                    MerchantId = merchant.MerchantId,
-                    RecipientName = "Cathy Customer",
-                    RecipientPhone = "01711111111",
-                    DeliveryAddress = "9 Business Avenue, Dhaka, Bangladesh",
-                    ItemDescription = "Wireless headphones",
-                    ParcelCategoryId = catElectronics.ParcelCategoryId,
-                    WeightKg = 0.4m,
-                    LengthCm = 20m,
-                    WidthCm = 18m,
-                    HeightCm = 9m,
-                    DeliveryInstructions = "Fragile — do not drop.",
-                    Amount = 5400m,
-                    CodAmount = 5400m,
-                    Status = OrderStatus.InTransit,
-                    CreatedAtUtc = now.AddDays(-2),
-                    UpdatedAtUtc = now.AddDays(-1)
-                },
-                new Order
-                {
-                    OrderId = Guid.NewGuid(),
-                    OrderNumber = "ORD-SAMPLE-0003",
-                    TrackingNumber = "CMS1000000003",
-                    CustomerId = customer.UserId,
-                    MerchantId = merchant.MerchantId,
-                    RecipientName = "Cathy Customer",
-                    RecipientPhone = "01711111111",
-                    DeliveryAddress = "45 Green Road, Dhaka, Bangladesh",
-                    ItemDescription = "Groceries",
-                    ParcelCategoryId = catFood.ParcelCategoryId,
-                    WeightKg = 3.2m,
-                    Amount = 800m,
-                    CodAmount = 0m,
-                    Status = OrderStatus.Pending,
-                    CreatedAtUtc = now,
-                    UpdatedAtUtc = now
-                });
+            var deliveredOrder = new Order
+            {
+                OrderId = Guid.NewGuid(),
+                OrderNumber = "ORD-SAMPLE-0001",
+                TrackingNumber = "CMS1000000001",
+                CustomerId = customer.UserId,
+                MerchantId = null,
+                RecipientName = "Cathy Customer",
+                RecipientPhone = "01711111111",
+                DeliveryAddress = "45 Green Road, Dhaka, Bangladesh",
+                ItemDescription = "Books",
+                ParcelCategoryId = catDocuments.ParcelCategoryId,
+                WeightKg = 1.5m,
+                LengthCm = 30m,
+                WidthCm = 22m,
+                HeightCm = 8m,
+                DeliveryInstructions = "Leave with building reception if not home.",
+                Amount = 1200m,
+                CodAmount = 1200m,
+                Status = OrderStatus.Delivered,
+                EstimatedDeliveryUtc = TrackingService.EstimateDeliveryUtc(now.AddDays(-6)),
+                DeliveredAtUtc = now.AddDays(-4),
+                CreatedAtUtc = now.AddDays(-6),
+                UpdatedAtUtc = now.AddDays(-4)
+            };
+
+            var inTransitOrder = new Order
+            {
+                OrderId = Guid.NewGuid(),
+                OrderNumber = "ORD-SAMPLE-0002",
+                TrackingNumber = "CMS1000000002",
+                CustomerId = customer.UserId,
+                MerchantId = merchant.MerchantId,
+                RecipientName = "Cathy Customer",
+                RecipientPhone = "01711111111",
+                DeliveryAddress = "9 Business Avenue, Dhaka, Bangladesh",
+                ItemDescription = "Wireless headphones",
+                ParcelCategoryId = catElectronics.ParcelCategoryId,
+                WeightKg = 0.4m,
+                LengthCm = 20m,
+                WidthCm = 18m,
+                HeightCm = 9m,
+                DeliveryInstructions = "Fragile — do not drop.",
+                Amount = 5400m,
+                CodAmount = 5400m,
+                Status = OrderStatus.InTransit,
+                EstimatedDeliveryUtc = TrackingService.EstimateDeliveryUtc(now.AddDays(-2)),
+                CreatedAtUtc = now.AddDays(-2),
+                UpdatedAtUtc = now.AddDays(-1)
+            };
+
+            var pendingOrder = new Order
+            {
+                OrderId = Guid.NewGuid(),
+                OrderNumber = "ORD-SAMPLE-0003",
+                TrackingNumber = "CMS1000000003",
+                CustomerId = customer.UserId,
+                MerchantId = merchant.MerchantId,
+                RecipientName = "Cathy Customer",
+                RecipientPhone = "01711111111",
+                DeliveryAddress = "45 Green Road, Dhaka, Bangladesh",
+                ItemDescription = "Groceries",
+                ParcelCategoryId = catFood.ParcelCategoryId,
+                WeightKg = 3.2m,
+                Amount = 800m,
+                CodAmount = 0m,
+                Status = OrderStatus.Pending,
+                EstimatedDeliveryUtc = TrackingService.EstimateDeliveryUtc(now),
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            };
+
+            db.Orders.AddRange(deliveredOrder, inTransitOrder, pendingOrder);
+
+            // Checkpoint histories so the customer tracking timeline has something to show.
+            db.TrackingEvents.AddRange(
+                // Delivered end-to-end.
+                NewEvent(deliveredOrder, OrderStatus.Pending, now.AddDays(-6), "Dhaka"),
+                NewEvent(deliveredOrder, OrderStatus.Confirmed, now.AddDays(-6).AddHours(4), "Dhaka Central Hub"),
+                NewEvent(deliveredOrder, OrderStatus.PickedUp, now.AddDays(-5), "Dhaka Central Hub"),
+                NewEvent(deliveredOrder, OrderStatus.InTransit, now.AddDays(-5).AddHours(9), "Mirpur Sorting Facility, Dhaka",
+                    "Departed the sorting facility, out for delivery."),
+                NewEvent(deliveredOrder, OrderStatus.Delivered, now.AddDays(-4), "45 Green Road, Dhaka",
+                    "Delivered and signed for by the building reception."),
+
+                // Halfway through its journey.
+                NewEvent(inTransitOrder, OrderStatus.Pending, now.AddDays(-2), "Dhaka"),
+                NewEvent(inTransitOrder, OrderStatus.Confirmed, now.AddDays(-2).AddHours(3), "Acme Supplies, 12 Trade Street, Dhaka"),
+                NewEvent(inTransitOrder, OrderStatus.PickedUp, now.AddDays(-1).AddHours(-6), "Acme Supplies, 12 Trade Street, Dhaka"),
+                NewEvent(inTransitOrder, OrderStatus.InTransit, now.AddDays(-1), "Tejgaon Sorting Hub, Dhaka",
+                    "Arrived at the Tejgaon sorting hub and is being routed for delivery."),
+
+                // Just booked — no hub scan yet.
+                NewEvent(pendingOrder, OrderStatus.Pending, now));
 
             await db.SaveChangesAsync();
         }
+
+        /// <summary>A tracking checkpoint; falls back to the standard wording for the status.</summary>
+        private static TrackingEvent NewEvent(Order order, OrderStatus status, DateTime occurredAtUtc,
+                                              string? location = null, string? description = null) => new()
+        {
+            TrackingEventId = Guid.NewGuid(),
+            OrderId = order.OrderId,
+            Status = status,
+            Location = location,
+            Description = description ?? TrackingService.DescribeStatus(status),
+            OccurredAtUtc = occurredAtUtc
+        };
 
         private static ParcelCategory NewCategory(string name, string description, DateTime now) => new()
         {

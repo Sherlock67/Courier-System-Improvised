@@ -119,7 +119,7 @@ namespace Courier.api.Controllers
             if (existing.Data!.MerchantId != merchant.Data.MerchantId)
                 return NotFound(new { error = "Order not found." });
 
-            return FromResult(await _orderService.UpdateStatusAsync(id, request.Status, ClientIp, userId));
+            return FromResult(await _orderService.UpdateStatusAsync(id, request.Status, ClientIp, userId, request.Location));
         }
 
         // ---- Admin listing ----

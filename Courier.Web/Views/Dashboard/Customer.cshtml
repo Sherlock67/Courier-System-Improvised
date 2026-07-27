@@ -17,8 +17,20 @@
         <h2 class="mb-1">Welcome back, @name</h2>
         <p class="text-muted mb-0">Here's an overview of your deliveries.</p>
     </div>
-    <a asp-controller="Orders" asp-action="Book" class="btn btn-primary">+ Book a delivery</a>
+    <div class="d-flex gap-2">
+        <a asp-controller="Tracking" asp-action="Index" class="btn btn-outline-primary">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Track a parcel
+        </a>
+        <a asp-controller="Orders" asp-action="Book" class="btn btn-primary">+ Book a delivery</a>
+    </div>
 </div>
+
+<!-- Quick tracking lookup -->
+<form asp-controller="Tracking" asp-action="Index" method="post" class="track-search mb-4 mx-0" style="max-width:520px;">
+    <input name="TrackingNumber" class="form-control track-search__input" placeholder="Enter a tracking number…" autocomplete="off" spellcheck="false" />
+    <button type="submit" class="btn btn-primary track-search__btn">Track</button>
+</form>
 
 <!-- KPI tiles -->
 <div class="row g-3 mb-4">
