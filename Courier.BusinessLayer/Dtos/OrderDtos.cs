@@ -30,6 +30,9 @@ namespace Courier.BusinessLayer.Dtos
     public record UpdateOrderStatusRequest
     {
         [Required] public string Status { get; init; } = string.Empty;
+
+        /// <summary>Optional hub/city the scan happened at; shown on the customer's tracking timeline.</summary>
+        [MaxLength(200)] public string? Location { get; init; }
     }
 
     public record OrderDto
@@ -55,6 +58,13 @@ namespace Courier.BusinessLayer.Dtos
         public decimal Amount { get; init; }
         public decimal CodAmount { get; init; }
         public string Status { get; init; } = string.Empty;
+
+        /// <summary>Expected delivery date, set when the parcel is booked.</summary>
+        public DateTime? EstimatedDeliveryUtc { get; init; }
+
+        /// <summary>When the parcel actually reached the recipient.</summary>
+        public DateTime? DeliveredAtUtc { get; init; }
+
         public DateTime CreatedAtUtc { get; init; }
         public int DocumentCount { get; init; }
 

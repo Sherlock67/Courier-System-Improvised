@@ -6,6 +6,12 @@
       "runtimeExecutable": "dotnet",
       "runtimeArgs": ["run", "--project", "Courier.Web/Courier.Web.csproj", "--launch-profile", "http"],
       "port": 5244
+    },
+    {
+      "name": "courier-web-inmemory",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "Courier.Web/Courier.Web.csproj", "--launch-profile", "http", "--", "--UseInMemoryDatabase=true"],
+      "port": 5244
     }
   ]
 }

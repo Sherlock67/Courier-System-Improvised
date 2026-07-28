@@ -16,18 +16,25 @@ namespace Courier.BusinessLayer.Services
         Task<IReadOnlyList<OrderDto>> SearchForMerchantAsync(Guid merchantId, string? query, Guid? categoryId, string? status, int page = 1, int pageSize = 20);
         Task<ServiceResult<OrderDto>> GetByIdAsync(Guid orderId);
         Task<ServiceResult<OrderDto>> GetByTrackingNumberAsync(string trackingNumber);
-        Task<ServiceResult<OrderDto>> UpdateStatusAsync(Guid orderId, string status, string? ip = null, Guid? actorId = null);
+        /// <summary>
+        /// Moves the parcel to a new status and records a tracking checkpoint for it.
+        /// <paramref name="location"/> is the hub/city the scan happened at, when known.
+        /// </summary>
+        Task<ServiceResult<OrderDto>> UpdateStatusAsync(Guid orderId, string status, string? ip = null,
+                                                        Guid? actorId = null, string? location = null);
     }
 
     public class OrderService : IOrderService
     {
         private readonly ApplicationDbContext _db;
         private readonly IActivityLogService _activityLog;
+        private readonly ITrackingService _tracking;
 
-        public OrderService(ApplicationDbContext db, IActivityLogService activityLog)
+        public OrderService(ApplicationDbContext db, IActivityLogService activityLog, ITrackingService tracking)
         {
             _db = db;
             _activityLog = activityLog;
+            _tracking = tracking;
         }
 
         public async Task<ServiceResult<OrderDto>> CreateAsync(CreateOrderRequest request, Guid customerId, Guid? merchantId, string? ip = null)
@@ -63,6 +70,7 @@ namespace Courier.BusinessLayer.Services
                 Amount = request.Amount,
                 CodAmount = request.CodAmount,
                 Status = OrderStatus.Pending,
+                EstimatedDeliveryUtc = TrackingService.EstimateDeliveryUtc(now),
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };
@@ -71,6 +79,10 @@ namespace Courier.BusinessLayer.Services
             await _db.SaveChangesAsync();
             await _activityLog.LogAsync("OrderCreated", merchantId.HasValue ? null : customerId,
                 $"Order {order.OrderNumber} created (tracking {order.TrackingNumber}).", ip);
+
+            // Open the parcel's tracking history so the customer sees a timeline immediately.
+            await _tracking.AddEventAsync(order.OrderId, OrderStatus.Pending,
+                occurredAtUtc: now, actorId: merchantId.HasValue ? null : customerId);
 
             // Reload names for the response.
             var created = await _db.Orders
@@ -141,7 +153,8 @@ namespace Courier.BusinessLayer.Services
                 : ServiceResult<OrderDto>.Ok(order.ToDto());
         }
 
-        public async Task<ServiceResult<OrderDto>> UpdateStatusAsync(Guid orderId, string status, string? ip = null, Guid? actorId = null)
+        public async Task<ServiceResult<OrderDto>> UpdateStatusAsync(Guid orderId, string status, string? ip = null,
+                                                                     Guid? actorId = null, string? location = null)
         {
             if (!Enum.TryParse<OrderStatus>(status, ignoreCase: true, out var parsed))
                 return ServiceResult<OrderDto>.Fail("Invalid order status.", ErrorType.Validation);
@@ -151,10 +164,17 @@ namespace Courier.BusinessLayer.Services
             if (order is null)
                 return ServiceResult<OrderDto>.Fail("Order not found.", ErrorType.NotFound);
 
+            var now = DateTime.UtcNow;
             order.Status = parsed;
-            order.UpdatedAtUtc = DateTime.UtcNow;
+            order.UpdatedAtUtc = now;
+            if (parsed == OrderStatus.Delivered)
+                order.DeliveredAtUtc = now;
+
             await _db.SaveChangesAsync();
             await _activityLog.LogAsync("OrderStatusChanged", actorId, $"Order {order.OrderNumber} -> {parsed}.", ip);
+
+            // Every status change is a checkpoint on the customer's tracking timeline.
+            await _tracking.AddEventAsync(order.OrderId, parsed, location, actorId: actorId, occurredAtUtc: now);
 
             return ServiceResult<OrderDto>.Ok(order.ToDto());
         }

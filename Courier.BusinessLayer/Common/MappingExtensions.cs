@@ -91,6 +91,8 @@ namespace Courier.BusinessLayer.Common
             Amount = o.Amount,
             CodAmount = o.CodAmount,
             Status = o.Status.ToString(),
+            EstimatedDeliveryUtc = o.EstimatedDeliveryUtc,
+            DeliveredAtUtc = o.DeliveredAtUtc,
             CreatedAtUtc = o.CreatedAtUtc,
             DocumentCount = o.Documents?.Count ?? 0,
             AssignedAgentId = o.AssignedAgentId,

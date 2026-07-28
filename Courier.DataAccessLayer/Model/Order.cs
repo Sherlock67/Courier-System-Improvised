@@ -99,11 +99,20 @@ namespace Courier.DataAccessLayer.Model
         /// <summary>When a failed delivery has been scheduled for another attempt.</summary>
         public DateTime? ReattemptScheduledDate { get; set; }
 
+        /// <summary>When the parcel is expected to reach the recipient; set when the order is booked.</summary>
+        public DateTime? EstimatedDeliveryUtc { get; set; }
+
+        /// <summary>When the parcel was actually delivered — stamped once the status reaches Delivered.</summary>
+        public DateTime? DeliveredAtUtc { get; set; }
+
         public DateTime CreatedAtUtc { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
 
         /// <summary>Attached files — parcel photos, invoices, proof of delivery.</summary>
         public ICollection<ParcelDocument> Documents { get; set; } = new List<ParcelDocument>();
+
+        /// <summary>Append-only checkpoint history that drives the tracking timeline.</summary>
+        public ICollection<TrackingEvent> TrackingEvents { get; set; } = new List<TrackingEvent>();
 
         /// <summary>The history of delivery attempts for this order.</summary>
         public ICollection<DeliveryAttempt> DeliveryAttempts { get; set; } = new List<DeliveryAttempt>();

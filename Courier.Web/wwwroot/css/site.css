@@ -795,3 +795,151 @@ hr { border-color: var(--border-soft); opacity: 1; }
 .log-details .log-empty { color: var(--muted); }
 .log-user-link { font-weight: 600; }
 .log-ip { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .8rem; color: var(--muted); background: #f6f7fb; border: 1px solid var(--border-soft); padding: .12rem .45rem; border-radius: 6px; }
+
+/* ===========================================================================
+   Parcel tracking (customer)
+   Search hero, milestone progress rail, checkpoint timeline and fact rows.
+   =========================================================================== */
+
+/* ---- "Where's my parcel?" search hero ---- */
+.track-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: 2.25rem 1.75rem;
+    text-align: center;
+}
+.track-hero__icon {
+    width: 56px; height: 56px; border-radius: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--brand-grad); color: #fff; margin-bottom: 1rem;
+    box-shadow: 0 10px 22px rgba(99, 102, 241, .32);
+}
+.track-hero__icon svg { width: 28px; height: 28px; }
+
+.track-search { display: flex; gap: .6rem; max-width: 560px; margin: 0 auto; }
+.track-search__input {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 1.05rem; font-weight: 600; letter-spacing: 1px; text-align: center;
+    padding: .7rem 1rem;
+}
+.track-search__btn { flex: none; padding-left: 1.4rem; padding-right: 1.4rem; }
+@media (max-width: 575.98px) {
+    .track-search { flex-direction: column; }
+}
+
+/* ---- Status headline + progress rail ---- */
+.track-headline { font-size: 1.35rem; font-weight: 700; color: var(--ink-strong); line-height: 1.3; }
+
+.track-progress {
+    height: 8px; border-radius: 999px; background: #eef0f6; overflow: hidden;
+}
+.track-progress__fill {
+    height: 100%; border-radius: 999px;
+    background: var(--brand-grad);
+    transition: width .35s ease;
+}
+
+/* milestone rail: evenly spaced steps joined by a connector line */
+.track-steps {
+    display: flex; list-style: none; margin: 0; padding: 0; gap: 0;
+}
+.track-step {
+    flex: 1 1 0; min-width: 0; position: relative;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 0 .25rem;
+}
+/* connector to the previous step */
+.track-step::before {
+    content: ""; position: absolute; top: 13px; right: 50%; left: -50%;
+    height: 2px; background: #e5e7eb;
+}
+.track-step:first-child::before { display: none; }
+.track-step.is-reached::before,
+.track-step.is-current::before { background: var(--brand-1); }
+
+.track-step__dot {
+    position: relative; z-index: 1;
+    width: 28px; height: 28px; border-radius: 50%; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #fff; border: 2px solid #e5e7eb; color: #fff;
+    margin-bottom: .55rem;
+}
+.track-step__dot svg { width: 14px; height: 14px; }
+.track-step.is-reached .track-step__dot { background: var(--brand-1); border-color: var(--brand-1); }
+.track-step.is-current .track-step__dot {
+    background: var(--brand-grad); border-color: var(--brand-2);
+    box-shadow: 0 0 0 5px var(--ring);
+}
+.track-step.is-pending .track-step__dot { background: #fff; border-color: #e5e7eb; }
+
+.track-step__label { font-size: .82rem; font-weight: 700; color: var(--ink-strong); line-height: 1.2; }
+.track-step.is-pending .track-step__label { color: var(--muted); font-weight: 600; }
+.track-step__caption { font-size: .72rem; color: var(--muted); margin-top: .15rem; }
+.track-step__time {
+    font-size: .7rem; color: var(--brand-1); font-weight: 600; margin-top: .3rem;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+@media (max-width: 767.98px) {
+    /* stack the rail vertically: dot in a left gutter, text stacked beside it */
+    .track-steps { flex-direction: column; gap: 1.1rem; }
+    .track-step {
+        display: grid; grid-template-columns: 28px 1fr;
+        column-gap: .75rem; align-items: start; justify-items: start;
+        text-align: left; padding: 0;
+    }
+    .track-step::before { top: -1.1rem; left: 13px; right: auto; bottom: auto; width: 2px; height: 1.1rem; }
+    .track-step__dot { grid-column: 1; grid-row: 1 / span 3; margin-bottom: 0; }
+    .track-step__label, .track-step__caption, .track-step__time { grid-column: 2; }
+    .track-step__time { margin-top: .15rem; }
+}
+
+/* ---- Checkpoint timeline ---- */
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1.4rem; position: relative; }
+.timeline::before {
+    content: ""; position: absolute; left: 5px; top: .4rem; bottom: .4rem;
+    width: 2px; background: var(--border);
+}
+.timeline-item { position: relative; padding: 0 0 1.5rem .4rem; }
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-dot {
+    position: absolute; left: -1.4rem; top: .3rem;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #d1d5db; border: 2px solid var(--surface);
+    box-shadow: 0 0 0 2px var(--border);
+}
+/* newest checkpoint leads the list — highlight it */
+.timeline-item:first-child .timeline-dot { background: var(--brand-1); box-shadow: 0 0 0 3px var(--ring); }
+.timeline-item:first-child .timeline-title { color: var(--brand-1); }
+
+.tl-delivered .timeline-dot { background: #16a34a; }
+.tl-cancelled .timeline-dot, .tl-returned .timeline-dot { background: #dc2626; }
+
+.timeline-head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
+.timeline-title { font-weight: 700; color: var(--ink-strong); }
+.timeline-time { font-size: .76rem; color: var(--muted); font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+.timeline-text { color: var(--ink); font-size: .9rem; margin-top: .15rem; }
+.timeline-place {
+    display: inline-flex; align-items: center; gap: .3rem; margin-top: .4rem;
+    font-size: .76rem; font-weight: 600; color: #3730a3;
+    background: #eef2ff; border-radius: 999px; padding: .2rem .6rem;
+}
+.timeline-place svg { width: 12px; height: 12px; }
+
+/* ---- Fact rows (current location, ETA, transit time) ---- */
+.track-fact { display: flex; align-items: flex-start; gap: .85rem; padding: .75rem 0; border-bottom: 1px solid var(--border-soft); }
+.track-fact:last-child { border-bottom: 0; padding-bottom: 0; }
+.track-fact:first-child { padding-top: 0; }
+.track-fact__icon {
+    width: 38px; height: 38px; border-radius: 11px; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #f3f4f6; color: var(--muted);
+}
+.track-fact__icon svg { width: 19px; height: 19px; }
+.track-fact__icon.tone-violet { background: rgba(139, 92, 246, .14); color: var(--brand-2); }
+.track-fact__icon.tone-green { background: #dcfce7; color: #166534; }
+.track-fact__icon.tone-amber { background: #fef3c7; color: #92400e; }
+.track-fact__label { font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--muted); }
+.track-fact__value { font-weight: 600; color: var(--ink-strong); }

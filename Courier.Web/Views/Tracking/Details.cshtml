@@ -1,0 +1,206 @@
+@model TrackingResultDto
+@{
+    var p = Model.Parcel;
+    ViewData["Title"] = $"Tracking {p.TrackingNumber}";
+    var slug = p.Status.ToLowerInvariant();
+}
+
+@functions {
+    static string Slug(string status) => (status ?? "").ToLowerInvariant();
+
+    /// Human-friendly relative age, e.g. "2 days ago".
+    static string Ago(DateTime utc)
+    {
+        var span = DateTime.UtcNow - utc;
+        if (span.TotalMinutes < 1) return "just now";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} min ago";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours} hr ago";
+        if (span.TotalDays < 2) return "yesterday";
+        return $"{(int)span.TotalDays} days ago";
+    }
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div class="form-header">
+        <span class="form-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/>
+            </svg>
+        </span>
+        <div>
+            <h2 class="mb-0">@p.TrackingNumber</h2>
+            <p class="text-muted mb-0">Order @p.OrderNumber · booked @p.CreatedAtUtc.ToString("dd MMM yyyy")</p>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Track another</a>
+        <a asp-controller="Orders" asp-action="Details" asp-route-id="@p.OrderId" class="btn btn-outline-secondary btn-sm">Order details</a>
+    </div>
+</div>
+
+<!-- Status headline + milestone progress -->
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+            <div>
+                <div class="track-headline">@Model.Headline</div>
+                <div class="text-muted small">
+                    @if (Model.LastUpdatedUtc.HasValue)
+                    {
+                        <text>Last updated @Model.LastUpdatedUtc.Value.ToString("dd MMM yyyy HH:mm") UTC · @Ago(Model.LastUpdatedUtc.Value)</text>
+                    }
+                </div>
+            </div>
+            <span class="status-pill sp-@slug fs-6"><span class="status-dot"></span>@p.Status</span>
+        </div>
+
+        <div class="track-progress mb-4">
+            <div class="track-progress__fill fill-@slug" style="width:@Model.ProgressPercent%"></div>
+        </div>
+
+        <ol class="track-steps">
+            @foreach (var step in Model.Steps)
+            {
+                var state = step.IsCurrent ? "is-current" : (step.IsReached ? "is-reached" : "is-pending");
+                <li class="track-step @state">
+                    <span class="track-step__dot">
+                        @if (step.IsReached && !step.IsCurrent)
+                        {
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        }
+                    </span>
+                    <span class="track-step__label">@step.Label</span>
+                    <span class="track-step__caption">@step.Caption</span>
+                    @if (step.ReachedAtUtc.HasValue && step.IsReached)
+                    {
+                        <span class="track-step__time">@step.ReachedAtUtc.Value.ToString("dd MMM · HH:mm")</span>
+                    }
+                </li>
+            }
+        </ol>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Delivery timeline -->
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <h5 class="card-title mb-4">Delivery timeline</h5>
+
+                <ul class="timeline">
+                    @foreach (var e in Model.Timeline)
+                    {
+                        <li class="timeline-item tl-@Slug(e.Status)">
+                            <span class="timeline-dot"></span>
+                            <div class="timeline-body">
+                                <div class="timeline-head">
+                                    <span class="timeline-title">@e.StatusLabel</span>
+                                    <span class="timeline-time">@e.OccurredAtUtc.ToString("dd MMM yyyy · HH:mm") UTC</span>
+                                </div>
+                                <p class="timeline-text mb-0">@e.Description</p>
+                                @if (!string.IsNullOrWhiteSpace(e.Location))
+                                {
+                                    <span class="timeline-place">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                        @e.Location
+                                    </span>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <!-- Current location + estimated delivery -->
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <h5 class="card-title mb-3">Where it is now</h5>
+
+                <div class="track-fact">
+                    <span class="track-fact__icon tone-violet">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    </span>
+                    <div>
+                        <div class="track-fact__label">Current location</div>
+                        <div class="track-fact__value">
+                            @if (!string.IsNullOrWhiteSpace(Model.CurrentLocation))
+                            {
+                                @Model.CurrentLocation
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not scanned at a hub yet</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="track-fact">
+                    <span class="track-fact__icon @(Model.IsLate ? "tone-amber" : "tone-green")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </span>
+                    <div>
+                        <div class="track-fact__label">@(Model.IsDelivered ? "Delivered on" : "Estimated delivery")</div>
+                        <div class="track-fact__value">
+                            @if (Model.IsDelivered && Model.DeliveredAtUtc.HasValue)
+                            {
+                                @Model.DeliveredAtUtc.Value.ToString("dd MMM yyyy")
+                                <span class="text-muted small"> · @Model.DeliveredAtUtc.Value.ToString("HH:mm") UTC</span>
+                            }
+                            else if (Model.EstimatedDeliveryUtc.HasValue)
+                            {
+                                @Model.EstimatedDeliveryUtc.Value.ToString("dd MMM yyyy")
+                                @if (Model.IsLate)
+                                {
+                                    <span class="badge bg-warning text-dark ms-2">Delayed</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not available</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="track-fact">
+                    <span class="track-fact__icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </span>
+                    <div>
+                        <div class="track-fact__label">Time in transit</div>
+                        <div class="track-fact__value">
+                            @if (Model.TransitDays.HasValue)
+                            {
+                                <text>@Model.TransitDays day@(Model.TransitDays == 1 ? "" : "s")</text>
+                            }
+                            else
+                            {
+                                <text>@((int)Math.Max(0, Math.Round((DateTime.UtcNow - p.CreatedAtUtc).TotalDays))) day(s) so far</text>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Parcel summary -->
+        <div class="card">
+            <div class="card-body p-4">
+                <h5 class="card-title mb-3">Parcel</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-5">Recipient</dt><dd class="col-sm-7">@p.RecipientName</dd>
+                    <dt class="col-sm-5">Delivering to</dt><dd class="col-sm-7">@p.DeliveryAddress</dd>
+                    <dt class="col-sm-5">Item</dt><dd class="col-sm-7">@(string.IsNullOrWhiteSpace(p.ItemDescription) ? "—" : p.ItemDescription)</dd>
+                    <dt class="col-sm-5">Sent by</dt><dd class="col-sm-7">@(string.IsNullOrWhiteSpace(p.MerchantName) ? "Self-booked" : p.MerchantName)</dd>
+                    <dt class="col-sm-5">Weight</dt><dd class="col-sm-7">@(p.WeightKg.HasValue ? $"{p.WeightKg.Value:0.##} kg" : "—")</dd>
+                    <dt class="col-sm-5">Cash on delivery</dt><dd class="col-sm-7 order-amount">৳@p.CodAmount.ToString("N2")</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>

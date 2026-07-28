@@ -22,6 +22,7 @@ namespace Courier.DataAccessLayer.Data
         public DbSet<ParcelDocument> ParcelDocuments { get; set; } = default!;
         public DbSet<Pickup> Pickups { get; set; } = default!;
         public DbSet<DeliveryAttempt> DeliveryAttempts { get; set; } = default!;
+        public DbSet<TrackingEvent> TrackingEvents { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -185,6 +186,16 @@ namespace Courier.DataAccessLayer.Data
                       .WithMany()
                       .HasForeignKey(p => p.AssignedRiderId)
                       .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<TrackingEvent>(entity =>
+            {
+                // The timeline is always read per parcel, oldest checkpoint first.
+                entity.HasIndex(e => new { e.OrderId, e.OccurredAtUtc });
+                entity.HasOne(e => e.Order)
+                      .WithMany(o => o.TrackingEvents)
+                      .HasForeignKey(e => e.OrderId)
+                      .OnDelete(DeleteBehavior.Cascade);
             });
 
             // Seed the canonical roles. Values mirror the RoleType enum.

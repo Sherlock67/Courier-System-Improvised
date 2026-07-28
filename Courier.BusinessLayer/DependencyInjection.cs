@@ -22,6 +22,7 @@ namespace Courier.BusinessLayer
             services.AddScoped<IOrderService, OrderService>();
             services.AddScoped<IPickupService, PickupService>();
             services.AddScoped<IDeliveryService, DeliveryService>();
+            services.AddScoped<ITrackingService, TrackingService>();
             services.AddScoped<IAnalyticsService, AnalyticsService>();
             services.AddScoped<IParcelCategoryService, ParcelCategoryService>();
             services.AddScoped<IParcelDocumentService, ParcelDocumentService>();

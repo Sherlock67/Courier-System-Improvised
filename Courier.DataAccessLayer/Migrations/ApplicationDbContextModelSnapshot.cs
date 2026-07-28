@@ -190,6 +190,9 @@ namespace Courier.DataAccessLayer.Migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("DeliveredAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("DeliveryAddress")
                         .IsRequired()
                         .HasMaxLength(400)
@@ -198,6 +201,9 @@ namespace Courier.DataAccessLayer.Migrations
                     b.Property<string>("DeliveryInstructions")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("EstimatedDeliveryUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<decimal?>("HeightCm")
                         .HasPrecision(10, 2)
@@ -461,6 +467,40 @@ namespace Courier.DataAccessLayer.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.TrackingEvent", b =>
+                {
+                    b.Property<Guid>("TrackingEventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("RecordedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("TrackingEventId");
+
+                    b.HasIndex("OrderId", "OccurredAtUtc");
+
+                    b.ToTable("TrackingEvents");
+                });
+
             modelBuilder.Entity("Courier.DataAccessLayer.Model.User", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -621,6 +661,17 @@ namespace Courier.DataAccessLayer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.TrackingEvent", b =>
+                {
+                    b.HasOne("Courier.DataAccessLayer.Model.Order", "Order")
+                        .WithMany("TrackingEvents")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("Courier.DataAccessLayer.Model.User", b =>
                 {
                     b.HasOne("Courier.DataAccessLayer.Model.Role", "Role")
@@ -640,6 +691,8 @@ namespace Courier.DataAccessLayer.Migrations
             modelBuilder.Entity("Courier.DataAccessLayer.Model.Order", b =>
                 {
                     b.Navigation("Documents");
+
+                    b.Navigation("TrackingEvents");
                 });
 
             modelBuilder.Entity("Courier.DataAccessLayer.Model.ParcelCategory", b =>

@@ -1,0 +1,118 @@
+@model TrackingSearchViewModel
+@{
+    ViewData["Title"] = "Track a parcel";
+}
+
+@functions {
+    static string Slug(string status) => (status ?? "").ToLowerInvariant();
+}
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="track-hero mb-4">
+    <span class="track-hero__icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+    </span>
+    <h2 class="mb-1">Where's my parcel?</h2>
+    <p class="text-muted mb-4">Enter the tracking number from your booking confirmation to see the delivery timeline and current location.</p>
+
+    <form asp-action="Index" method="post" class="track-search">
+        <input asp-for="TrackingNumber" class="form-control track-search__input"
+               placeholder="e.g. CMS1000000002" autocomplete="off" spellcheck="false" />
+        <button type="submit" class="btn btn-primary track-search__btn">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+            Track
+        </button>
+    </form>
+    <span asp-validation-for="TrackingNumber" class="text-danger d-block mt-2"></span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title mb-0">Parcels on the way</h5>
+                    <a asp-controller="Orders" asp-action="Index" class="small">All my orders →</a>
+                </div>
+
+                @if (Model.ActiveParcels.Count == 0)
+                {
+                    <p class="text-muted mb-0 py-4 text-center">
+                        You have no parcels in progress right now.
+                        <a asp-controller="Orders" asp-action="Book">Book a delivery →</a>
+                    </p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="order-table">
+                            <thead>
+                                <tr>
+                                    <th class="order-accent">Tracking</th>
+                                    <th>Item</th>
+                                    <th>Expected</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var p in Model.ActiveParcels)
+                            {
+                                var slug = Slug(p.Status);
+                                <tr>
+                                    <td class="order-accent accent-@slug">
+                                        <div class="order-num">@p.TrackingNumber</div>
+                                        <div class="order-sub">@p.OrderNumber</div>
+                                    </td>
+                                    <td>
+                                        <div class="order-primary">@(string.IsNullOrWhiteSpace(p.ItemDescription) ? "Parcel" : p.ItemDescription)</div>
+                                        <div class="order-sub">@(string.IsNullOrWhiteSpace(p.MerchantName) ? "Self-booked" : p.MerchantName)</div>
+                                    </td>
+                                    <td>
+                                        @if (p.EstimatedDeliveryUtc.HasValue)
+                                        {
+                                            <div>@p.EstimatedDeliveryUtc.Value.ToString("dd MMM yyyy")</div>
+                                            <div class="order-sub">estimated</div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                    <td><span class="status-pill sp-@slug"><span class="status-dot"></span>@p.Status</span></td>
+                                    <td class="text-end">
+                                        <a asp-action="Details" asp-route-id="@p.TrackingNumber" class="btn btn-outline-primary btn-sm">Track</a>
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body p-4 d-flex flex-column">
+                <h5 class="card-title mb-3">Delivery history</h5>
+                <p class="text-muted">Every parcel that has finished its journey — delivered, returned or cancelled — with the date it arrived and how long it took.</p>
+                <a asp-action="History" class="btn btn-outline-primary mt-auto">
+                    <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+                    View delivery history
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
