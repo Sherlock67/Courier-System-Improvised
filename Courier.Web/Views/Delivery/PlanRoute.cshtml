@@ -1,0 +1,112 @@
+@model PlanRouteViewModel
+@{
+    ViewData["Title"] = "Plan route";
+}
+
+@functions {
+    static string Slug(string status) => (status ?? "").ToLowerInvariant();
+}
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div class="form-header">
+        <span class="form-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/></svg>
+        </span>
+        <div>
+            <h2 class="mb-1">Plan a delivery route</h2>
+            <p class="text-muted mb-0">Pick an agent and date, then choose and order the stops.</p>
+        </div>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back</a>
+</div>
+
+<form asp-action="PlanRoute" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="AgentId" class="form-label"></label>
+                    <select asp-for="AgentId" class="form-select" asp-items="Model.AgentOptions">
+                        <option value="">— select an agent —</option>
+                    </select>
+                    <span asp-validation-for="AgentId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="RouteDate" class="form-label"></label>
+                    <input asp-for="RouteDate" class="form-control" type="date" />
+                    <span asp-validation-for="RouteDate" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <h5 class="mb-3">Deliverable orders</h5>
+            @if (Model.Candidates.Count == 0)
+            {
+                <p class="text-muted mb-0">No deliverable orders available to route right now.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="order-table">
+                        <thead>
+                            <tr>
+                                <th style="width:3rem"></th>
+                                <th style="width:6rem">Seq</th>
+                                <th>Order</th>
+                                <th>Recipient</th>
+                                <th>Current agent</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @{ var i = 0; }
+                        @foreach (var o in Model.Candidates)
+                        {
+                            var slug = Slug(o.Status);
+                            <tr>
+                                <td>
+                                    <input class="form-check-input route-check" type="checkbox" name="SelectedOrderIds" value="@o.OrderId" />
+                                </td>
+                                <td>
+                                    <input class="form-control form-control-sm route-seq-input" type="number" name="Sequences" value="@(++i)" min="1" style="width:4.5rem" disabled />
+                                </td>
+                                <td>
+                                    <div class="order-num">@o.TrackingNumber</div>
+                                    <div class="order-sub">@o.DeliveryAddress</div>
+                                </td>
+                                <td>@o.RecipientName</td>
+                                <td>@(string.IsNullOrWhiteSpace(o.AssignedAgentName) ? "—" : o.AssignedAgentName)</td>
+                                <td><span class="status-pill sp-@slug"><span class="status-dot"></span>@o.Status</span></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-primary">Assign route</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+                <p class="text-muted small mb-0 mt-2">Tick the stops to include and set their order in the “Seq” column. Selected orders are set to <strong>Out for delivery</strong> and given a delivery OTP.</p>
+            }
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Only submit a stop's sequence when its row is selected, so the posted
+        // SelectedOrderIds and Sequences arrays stay index-aligned.
+        document.querySelectorAll('.route-check').forEach(function (chk) {
+            var seq = chk.closest('tr').querySelector('.route-seq-input');
+            chk.addEventListener('change', function () { if (seq) seq.disabled = !chk.checked; });
+        });
+    </script>
+}

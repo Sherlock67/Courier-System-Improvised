@@ -92,7 +92,58 @@ namespace Courier.BusinessLayer.Common
             CodAmount = o.CodAmount,
             Status = o.Status.ToString(),
             CreatedAtUtc = o.CreatedAtUtc,
-            DocumentCount = o.Documents?.Count ?? 0
+            DocumentCount = o.Documents?.Count ?? 0,
+            AssignedAgentId = o.AssignedAgentId,
+            AssignedAgentName = o.AssignedAgent is null ? null : $"{o.AssignedAgent.FirstName} {o.AssignedAgent.LastName}".Trim(),
+            RouteDate = o.RouteDate,
+            RouteSequence = o.RouteSequence,
+            OtpVerified = o.OtpVerified,
+            HasOtp = !string.IsNullOrEmpty(o.DeliveryOtp),
+            HasSignature = !string.IsNullOrEmpty(o.SignaturePath),
+            SignaturePath = o.SignaturePath,
+            DeliveryAttemptCount = o.DeliveryAttemptCount,
+            ReattemptScheduledDate = o.ReattemptScheduledDate
+        };
+
+        public static DeliveryAttemptDto ToDto(this DeliveryAttempt a) => new()
+        {
+            DeliveryAttemptId = a.DeliveryAttemptId,
+            OrderId = a.OrderId,
+            AttemptNumber = a.AttemptNumber,
+            AgentId = a.AgentId,
+            AgentName = a.Agent is null ? null : $"{a.Agent.FirstName} {a.Agent.LastName}".Trim(),
+            Outcome = a.Outcome.ToString(),
+            DeliveredItemCount = a.DeliveredItemCount,
+            TotalItemCount = a.TotalItemCount,
+            OtpVerified = a.OtpVerified,
+            FailureReason = a.FailureReason == DeliveryFailureReason.None ? null : a.FailureReason.ToString(),
+            Notes = a.Notes,
+            ReattemptScheduledDate = a.ReattemptScheduledDate,
+            CreatedAtUtc = a.CreatedAtUtc
+        };
+
+        public static PickupDto ToDto(this Pickup p) => new()
+        {
+            PickupId = p.PickupId,
+            PickupNumber = p.PickupNumber,
+            MerchantId = p.MerchantId,
+            MerchantName = p.Merchant?.BusinessName,
+            RequestedByUserId = p.RequestedByUserId,
+            RequestedByName = p.RequestedByUser is null ? null : $"{p.RequestedByUser.FirstName} {p.RequestedByUser.LastName}".Trim(),
+            ContactName = p.ContactName,
+            ContactPhone = p.ContactPhone,
+            PickupAddress = p.PickupAddress,
+            ItemCount = p.ItemCount,
+            Notes = p.Notes,
+            Status = p.Status.ToString(),
+            ScheduledDate = p.ScheduledDate,
+            TimeSlot = p.TimeSlot,
+            AssignedRiderId = p.AssignedRiderId,
+            AssignedRiderName = p.AssignedRider is null ? null : $"{p.AssignedRider.FirstName} {p.AssignedRider.LastName}".Trim(),
+            ConfirmedAtUtc = p.ConfirmedAtUtc,
+            ConfirmationNotes = p.ConfirmationNotes,
+            CreatedAtUtc = p.CreatedAtUtc,
+            UpdatedAtUtc = p.UpdatedAtUtc
         };
 
         public static ParcelCategoryDto ToDto(this ParcelCategory c) => new()

@@ -70,10 +70,42 @@ namespace Courier.DataAccessLayer.Model
 
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
+        // ---- Delivery management ----
+
+        /// <summary>The delivery agent (rider) responsible for delivering this parcel.</summary>
+        public Guid? AssignedAgentId { get; set; }
+        public User? AssignedAgent { get; set; }
+
+        /// <summary>The date the parcel is planned onto an agent's delivery route.</summary>
+        public DateTime? RouteDate { get; set; }
+
+        /// <summary>Stop order within the agent's route for <see cref="RouteDate"/>.</summary>
+        public int? RouteSequence { get; set; }
+
+        /// <summary>One-time code the recipient provides to confirm delivery.</summary>
+        [MaxLength(10)]
+        public string? DeliveryOtp { get; set; }
+
+        /// <summary>Whether the recipient's OTP has been verified.</summary>
+        public bool OtpVerified { get; set; }
+
+        /// <summary>Path (relative to wwwroot) of the captured recipient signature image.</summary>
+        [MaxLength(400)]
+        public string? SignaturePath { get; set; }
+
+        /// <summary>How many delivery attempts have been made.</summary>
+        public int DeliveryAttemptCount { get; set; }
+
+        /// <summary>When a failed delivery has been scheduled for another attempt.</summary>
+        public DateTime? ReattemptScheduledDate { get; set; }
+
         public DateTime CreatedAtUtc { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
 
         /// <summary>Attached files — parcel photos, invoices, proof of delivery.</summary>
         public ICollection<ParcelDocument> Documents { get; set; } = new List<ParcelDocument>();
+
+        /// <summary>The history of delivery attempts for this order.</summary>
+        public ICollection<DeliveryAttempt> DeliveryAttempts { get; set; } = new List<DeliveryAttempt>();
     }
 }

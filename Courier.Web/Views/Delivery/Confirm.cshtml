@@ -1,0 +1,155 @@
+@model ConfirmDeliveryViewModel
+@{
+    ViewData["Title"] = "Confirm delivery";
+    var o = Model.Order;
+    var otpVerified = o?.OtpVerified ?? false;
+    var hasOtp = o?.HasOtp ?? false;
+}
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+            <div class="form-header">
+                <span class="form-header-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </span>
+                <div>
+                    <h2 class="mb-1">Confirm delivery</h2>
+                    <p class="text-muted mb-0">@o?.TrackingNumber · @o?.RecipientName · @o?.DeliveryAddress</p>
+                </div>
+            </div>
+            <a asp-action="Details" asp-route-id="@Model.OrderId" class="btn btn-outline-secondary btn-sm">Back</a>
+        </div>
+
+        @* ---- Step 1: OTP verification ---- *@
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="form-section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    OTP verification
+                </div>
+                @if (otpVerified)
+                {
+                    <p class="mb-0"><span class="badge bg-success">Verified</span> The recipient's OTP has been confirmed.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap align-items-end gap-3">
+                        <form asp-action="SendOtp" asp-route-id="@Model.OrderId" method="post" class="m-0">
+                            <button type="submit" class="btn btn-outline-primary btn-sm">@(hasOtp ? "Resend OTP" : "Send OTP")</button>
+                        </form>
+                        <form asp-action="VerifyOtp" asp-route-id="@Model.OrderId" method="post" class="d-flex align-items-end gap-2 m-0">
+                            <div>
+                                <label class="form-label" for="otpCode">Enter OTP</label>
+                                <input id="otpCode" name="otpCode" class="form-control" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="max-width:10rem" />
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">Verify</button>
+                        </form>
+                    </div>
+                    @if (!string.IsNullOrEmpty(TempData["SentOtp"] as string))
+                    {
+                        <p class="text-muted small mb-0 mt-2">Demo mode — OTP is <code>@TempData["SentOtp"]</code> (normally sent by SMS to @o?.RecipientPhone).</p>
+                    }
+                    else if (hasOtp)
+                    {
+                        <p class="text-muted small mb-0 mt-2">An OTP has been sent to @o?.RecipientPhone.</p>
+                    }
+                }
+            </div>
+        </div>
+
+        @* ---- Step 2: capture proof + confirm ---- *@
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Confirm" method="post" enctype="multipart/form-data" id="confirmForm">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+                    <input type="hidden" asp-for="OrderId" />
+                    <input type="hidden" asp-for="SignatureDataUrl" id="signatureInput" />
+
+                    <div class="form-section-title">Delivery type</div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" asp-for="IsPartial" id="isPartial" />
+                        <label class="form-check-label" for="isPartial">This is a <strong>partial delivery</strong> (only some parcels handed over)</label>
+                    </div>
+                    <div class="row g-3 @(Model.IsPartial ? "" : "d-none")" id="partialFields">
+                        <div class="col-sm-4">
+                            <label asp-for="DeliveredItemCount" class="form-label"></label>
+                            <input asp-for="DeliveredItemCount" class="form-control" type="number" min="1" />
+                        </div>
+                        <div class="col-sm-4">
+                            <label asp-for="TotalItemCount" class="form-label"></label>
+                            <input asp-for="TotalItemCount" class="form-control" type="number" min="1" />
+                        </div>
+                    </div>
+
+                    <div class="form-section-title">Recipient signature</div>
+                    <div class="sig-wrap">
+                        <canvas id="sigCanvas" class="sig-canvas" width="600" height="180"></canvas>
+                        <button type="button" class="btn btn-outline-secondary btn-sm mt-2" id="sigClear">Clear signature</button>
+                    </div>
+
+                    <div class="form-section-title">Proof-of-delivery photo</div>
+                    <input type="file" name="podPhoto" class="form-control" accept="image/*" capture="environment" />
+                    <div class="form-text">Optional. A photo of the delivered parcel / handover (max 5 MB).</div>
+
+                    <div class="form-section-title">Notes</div>
+                    <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Anything worth noting about this delivery"></textarea>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Confirm delivery</button>
+                        <a asp-action="Details" asp-route-id="@Model.OrderId" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .sig-wrap { display: inline-block; }
+        .sig-canvas { border: 1px dashed #cbd0e0; border-radius: 12px; background: #fff; width: 100%; max-width: 600px; touch-action: none; cursor: crosshair; }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            // Partial-delivery toggle
+            var chk = document.getElementById('isPartial');
+            var fields = document.getElementById('partialFields');
+            if (chk && fields) chk.addEventListener('change', function () { fields.classList.toggle('d-none', !chk.checked); });
+
+            // Signature pad
+            var canvas = document.getElementById('sigCanvas');
+            var input = document.getElementById('signatureInput');
+            var clearBtn = document.getElementById('sigClear');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.strokeStyle = '#111827';
+            var drawing = false, dirty = false;
+
+            function pos(e) {
+                var r = canvas.getBoundingClientRect();
+                var p = e.touches ? e.touches[0] : e;
+                return { x: (p.clientX - r.left) * (canvas.width / r.width), y: (p.clientY - r.top) * (canvas.height / r.height) };
+            }
+            function start(e) { drawing = true; dirty = true; var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); }
+            function move(e) { if (!drawing) return; var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); }
+            function end() { drawing = false; if (dirty && input) input.value = canvas.toDataURL('image/png'); }
+
+            canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+            canvas.addEventListener('touchstart', start); canvas.addEventListener('touchmove', move);
+            canvas.addEventListener('touchend', end);
+
+            if (clearBtn) clearBtn.addEventListener('click', function () {
+                ctx.clearRect(0, 0, canvas.width, canvas.height); dirty = false; if (input) input.value = '';
+            });
+        })();
+    </script>
+}

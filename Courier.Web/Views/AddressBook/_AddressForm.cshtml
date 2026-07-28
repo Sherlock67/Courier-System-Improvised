@@ -3,6 +3,10 @@
 <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
 <input type="hidden" asp-for="CustomerAddressId" />
 
+<div class="form-section-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Label &amp; contact
+</div>
 <div class="row g-3">
     <div class="col-md-4">
         <label asp-for="Label" class="form-label"></label>
@@ -11,21 +15,30 @@
     </div>
     <div class="col-md-4">
         <label asp-for="ContactName" class="form-label"></label>
-        <input asp-for="ContactName" class="form-control" />
+        <input asp-for="ContactName" class="form-control" placeholder="Recipient name" />
+        <span asp-validation-for="ContactName" class="text-danger"></span>
     </div>
     <div class="col-md-4">
         <label asp-for="ContactPhone" class="form-label"></label>
-        <input asp-for="ContactPhone" class="form-control" />
+        <input asp-for="ContactPhone" class="form-control" placeholder="01XXXXXXXXX" />
+        <span asp-validation-for="ContactPhone" class="text-danger"></span>
     </div>
+</div>
 
+<div class="form-section-title">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    Location
+</div>
+<div class="row g-3">
     <div class="col-12">
         <label asp-for="AddressLine1" class="form-label"></label>
-        <input asp-for="AddressLine1" class="form-control" />
+        <input asp-for="AddressLine1" class="form-control" placeholder="House / road / area" />
         <span asp-validation-for="AddressLine1" class="text-danger"></span>
     </div>
     <div class="col-12">
         <label asp-for="AddressLine2" class="form-label"></label>
-        <input asp-for="AddressLine2" class="form-control" />
+        <input asp-for="AddressLine2" class="form-control" placeholder="Apartment, floor, landmark (optional)" />
+        <span asp-validation-for="AddressLine2" class="text-danger"></span>
     </div>
 
     <div class="col-md-4">
@@ -36,21 +49,24 @@
     <div class="col-md-4">
         <label asp-for="State" class="form-label"></label>
         <input asp-for="State" class="form-control" />
+        <span asp-validation-for="State" class="text-danger"></span>
     </div>
     <div class="col-md-4">
         <label asp-for="PostalCode" class="form-label"></label>
         <input asp-for="PostalCode" class="form-control" />
+        <span asp-validation-for="PostalCode" class="text-danger"></span>
     </div>
     <div class="col-md-6">
         <label asp-for="Country" class="form-label"></label>
         <input asp-for="Country" class="form-control" />
         <span asp-validation-for="Country" class="text-danger"></span>
     </div>
-
-    <div class="col-12">
-        <div class="form-check">
-            <input asp-for="IsDefault" class="form-check-input" />
-            <label asp-for="IsDefault" class="form-check-label"></label>
-        </div>
-    </div>
 </div>
+
+<label class="addr-default-toggle mt-4">
+    <input asp-for="IsDefault" class="form-check-input m-0" />
+    <span>
+        <span class="addr-default-title">@Html.DisplayNameFor(m => m.IsDefault)</span>
+        <span class="addr-default-hint">Use this address by default when booking a delivery.</span>
+    </span>
+</label>

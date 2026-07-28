@@ -58,6 +58,18 @@ namespace Courier.BusinessLayer.Dtos
         public DateTime CreatedAtUtc { get; init; }
         public int DocumentCount { get; init; }
 
+        // ---- Delivery management ----
+        public Guid? AssignedAgentId { get; init; }
+        public string? AssignedAgentName { get; init; }
+        public DateTime? RouteDate { get; init; }
+        public int? RouteSequence { get; init; }
+        public bool OtpVerified { get; init; }
+        public bool HasOtp { get; init; }
+        public bool HasSignature { get; init; }
+        public string? SignaturePath { get; init; }
+        public int DeliveryAttemptCount { get; init; }
+        public DateTime? ReattemptScheduledDate { get; init; }
+
         /// <summary>Convenience: "30 × 20 × 10 cm" or null when no dimensions set.</summary>
         public string? DimensionsText =>
             LengthCm.HasValue || WidthCm.HasValue || HeightCm.HasValue

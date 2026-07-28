@@ -1,0 +1,201 @@
+@model DeliveryDetailsViewModel
+@{
+    ViewData["Title"] = "Delivery " + Model.Order.TrackingNumber;
+    var o = Model.Order;
+    var slug = (o.Status ?? "").ToLowerInvariant();
+}
+
+@functions {
+    static string OutcomeSlug(string outcome) => outcome switch
+    {
+        "Delivered" => "delivered",
+        "Partial" => "partiallydelivered",
+        _ => "failed"
+    };
+}
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div class="form-header">
+        <span class="form-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </span>
+        <div>
+            <h2 class="mb-1">@o.TrackingNumber</h2>
+            <p class="text-muted mb-0">@o.OrderNumber · @o.RecipientName</p>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="status-pill sp-@slug"><span class="status-dot"></span>@o.Status</span>
+        <a asp-action="@(User.IsInRole("Admin") ? "Index" : "Route")" class="btn btn-outline-secondary btn-sm">Back</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="mb-3">Delivery details</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Recipient</dt>
+                    <dd class="col-sm-8">@o.RecipientName@(string.IsNullOrWhiteSpace(o.RecipientPhone) ? "" : " · " + o.RecipientPhone)</dd>
+                    <dt class="col-sm-4">Address</dt>
+                    <dd class="col-sm-8">@o.DeliveryAddress</dd>
+                    <dt class="col-sm-4">COD to collect</dt>
+                    <dd class="col-sm-8">৳@o.CodAmount.ToString("N0")</dd>
+                    <dt class="col-sm-4">Agent</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(o.AssignedAgentName) ? "Unassigned" : o.AssignedAgentName)</dd>
+                    <dt class="col-sm-4">Route</dt>
+                    <dd class="col-sm-8">@(o.RouteDate.HasValue ? o.RouteDate.Value.ToString("yyyy-MM-dd") + (o.RouteSequence.HasValue ? $" · stop #{o.RouteSequence}" : "") : "Not planned")</dd>
+                    <dt class="col-sm-4">OTP</dt>
+                    <dd class="col-sm-8">
+                        @if (o.OtpVerified) { <span class="badge bg-success">Verified</span> }
+                        else if (o.HasOtp) { <span class="badge bg-warning">Sent · awaiting verification</span> }
+                        else { <span class="text-muted">Not sent</span> }
+                    </dd>
+                    <dt class="col-sm-4">Attempts</dt>
+                    <dd class="col-sm-8">@o.DeliveryAttemptCount</dd>
+                    @if (o.ReattemptScheduledDate.HasValue)
+                    {
+                        <dt class="col-sm-4">Reattempt</dt>
+                        <dd class="col-sm-8">@o.ReattemptScheduledDate.Value.ToString("yyyy-MM-dd")</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @* Proof of delivery: signature + photos *@
+        @if (o.HasSignature || Model.Documents.Any(d => d.IsImage))
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h5 class="mb-3">Proof of delivery</h5>
+                    <div class="pod-grid">
+                        @if (o.HasSignature)
+                        {
+                            <figure class="pod-item">
+                                <img src="~/@o.SignaturePath" alt="Recipient signature" />
+                                <figcaption>Signature</figcaption>
+                            </figure>
+                        }
+                        @foreach (var d in Model.Documents.Where(d => d.IsImage))
+                        {
+                            <figure class="pod-item">
+                                <img src="~/@d.StoredPath" alt="@d.FileName" />
+                                <figcaption>@(d.FileName.StartsWith("POD-") ? "Delivery photo" : d.FileName)</figcaption>
+                            </figure>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        @* Attempt history — failed reasons & reattempts *@
+        <div class="card">
+            <div class="card-body">
+                <h5 class="mb-3">Attempt history</h5>
+                @if (Model.Attempts.Count == 0)
+                {
+                    <p class="text-muted mb-0">No delivery attempts recorded yet.</p>
+                }
+                else
+                {
+                    <div class="attempt-list">
+                        @foreach (var a in Model.Attempts)
+                        {
+                            <div class="attempt-row">
+                                <span class="status-pill sp-@OutcomeSlug(a.Outcome)"><span class="status-dot"></span>@a.Outcome</span>
+                                <div class="attempt-body">
+                                    <div class="attempt-head">
+                                        Attempt #@a.AttemptNumber
+                                        <span class="text-muted">· @a.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC@(string.IsNullOrWhiteSpace(a.AgentName) ? "" : " · " + a.AgentName)</span>
+                                    </div>
+                                    @if (a.Outcome == "Partial" && a.TotalItemCount.HasValue)
+                                    {
+                                        <div class="order-sub">Delivered @a.DeliveredItemCount of @a.TotalItemCount parcels</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(a.FailureReason))
+                                    {
+                                        <div class="order-sub">Reason: @System.Text.RegularExpressions.Regex.Replace(a.FailureReason, "(\\B[A-Z])", " $1")</div>
+                                    }
+                                    @if (a.ReattemptScheduledDate.HasValue)
+                                    {
+                                        <div class="order-sub">Reattempt scheduled: @a.ReattemptScheduledDate.Value.ToString("yyyy-MM-dd")</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(a.Notes))
+                                    {
+                                        <div class="order-sub">“@a.Notes”</div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body d-flex flex-column gap-3">
+                <h5 class="mb-0">Actions</h5>
+
+                @if (Model.CanAssign)
+                {
+                    <form asp-action="Assign" asp-route-id="@o.OrderId" method="post" class="delivery-action">
+                        <div class="form-section-title">Assign delivery agent</div>
+                        <select name="agentId" class="form-select" required asp-items="Model.AgentOptions">
+                            <option value="">— select an agent —</option>
+                        </select>
+                        <button type="submit" class="btn btn-outline-primary btn-sm mt-2">
+                            @(o.AssignedAgentId.HasValue ? "Reassign agent" : "Assign agent")
+                        </button>
+                    </form>
+                }
+
+                @if (Model.CanDeliver)
+                {
+                    <div class="delivery-action">
+                        <div class="form-section-title">Complete delivery</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a asp-action="Confirm" asp-route-id="@o.OrderId" class="btn btn-primary btn-sm">Confirm delivery</a>
+                            <a asp-action="Fail" asp-route-id="@o.OrderId" class="btn btn-outline-danger btn-sm">Report failure</a>
+                        </div>
+                        <p class="text-muted small mb-0 mt-2">Confirm captures OTP, signature and a proof photo. Partial delivery is available on the confirm screen.</p>
+                    </div>
+                }
+
+                @if (Model.CanReattempt)
+                {
+                    <form asp-action="Reattempt" asp-route-id="@o.OrderId" method="post" class="delivery-action">
+                        <div class="form-section-title">Schedule reattempt</div>
+                        <input type="date" name="reattemptDate" class="form-control" value="@(o.ReattemptScheduledDate?.ToString("yyyy-MM-dd") ?? DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd"))" required />
+                        <button type="submit" class="btn btn-outline-primary btn-sm mt-2">Reschedule delivery</button>
+                    </form>
+                }
+
+                @if (!Model.CanAssign && !Model.CanDeliver && !Model.CanReattempt)
+                {
+                    <p class="text-muted mb-0">No actions available for this delivery.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .pod-grid { display: flex; flex-wrap: wrap; gap: .75rem; }
+        .pod-item { margin: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; width: 160px; background: #fff; }
+        .pod-item img { width: 100%; height: 120px; object-fit: contain; background: #f6f7fb; display: block; }
+        .pod-item figcaption { font-size: .78rem; color: var(--muted); padding: .4rem .6rem; }
+        .attempt-list { display: flex; flex-direction: column; gap: .9rem; }
+        .attempt-row { display: flex; gap: .75rem; align-items: flex-start; }
+        .attempt-head { font-weight: 600; color: var(--ink-strong); }
+        .delivery-action { border-top: 1px solid var(--border-soft); padding-top: .9rem; }
+        .delivery-action:first-of-type { border-top: none; padding-top: 0; }
+        .delivery-action .form-section-title { margin: 0 0 .6rem; }
+    </style>
+}

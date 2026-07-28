@@ -1,0 +1,59 @@
+@model FailDeliveryViewModel
+@{
+    ViewData["Title"] = "Report failed delivery";
+    var o = Model.Order;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+            <div class="form-header">
+                <span class="form-header-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 8px 18px rgba(220,38,38,.3)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </span>
+                <div>
+                    <h2 class="mb-1">Report failed delivery</h2>
+                    <p class="text-muted mb-0">@o?.TrackingNumber · @o?.RecipientName</p>
+                </div>
+            </div>
+            <a asp-action="Details" asp-route-id="@Model.OrderId" class="btn btn-outline-secondary btn-sm">Back</a>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <form asp-action="Fail" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+                    <input type="hidden" asp-for="OrderId" />
+
+                    <div class="mb-3">
+                        <label asp-for="Reason" class="form-label"></label>
+                        <select asp-for="Reason" class="form-select" asp-items="Model.ReasonOptions">
+                            <option value="">— select a reason —</option>
+                        </select>
+                        <span asp-validation-for="Reason" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="3" placeholder="What happened? (visible in the attempt history)"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ReattemptDate" class="form-label"></label>
+                        <input asp-for="ReattemptDate" class="form-control" type="date" style="max-width:14rem" />
+                        <div class="form-text">Optional — leave blank if no reattempt is planned yet.</div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-danger">Record failed delivery</button>
+                        <a asp-action="Details" asp-route-id="@Model.OrderId" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

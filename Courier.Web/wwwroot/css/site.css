@@ -530,6 +530,9 @@ hr { border-color: var(--border-soft); opacity: 1; }
 .accent-delivered { border-left-color: #16a34a; }
 .accent-cancelled { border-left-color: #dc2626; }
 .accent-returned { border-left-color: #ef4444; }
+.accent-outfordelivery { border-left-color: #7c3aed; }
+.accent-partiallydelivered { border-left-color: #059669; }
+.accent-failed { border-left-color: #dc2626; }
 
 /* status pill (color + label + dot) */
 .status-pill {
@@ -545,6 +548,22 @@ hr { border-color: var(--border-soft); opacity: 1; }
 .sp-delivered { background: #dcfce7; color: #166534; }
 .sp-cancelled { background: #fee2e2; color: #991b1b; }
 .sp-returned { background: #fee2e2; color: #991b1b; }
+.sp-outfordelivery { background: #ede9fe; color: #5b21b6; }
+.sp-partiallydelivered { background: #d1fae5; color: #065f46; }
+.sp-failed { background: #fee2e2; color: #991b1b; }
+
+/* pickup statuses */
+.sp-requested { background: #fef3c7; color: #92400e; }
+.sp-scheduled { background: #e0e7ff; color: #3730a3; }
+.sp-assigned { background: #cffafe; color: #155e75; }
+.sp-completed { background: #dcfce7; color: #166534; }
+
+.accent-requested { border-left-color: #d97706; }
+.accent-scheduled { border-left-color: #6366f1; }
+.accent-assigned { border-left-color: #0891b2; }
+.accent-completed { border-left-color: #16a34a; }
+
+.pickup-addr { max-width: 16rem; }
 
 /* ---- Form section headings + form header ---- */
 .form-section-title {
@@ -565,6 +584,7 @@ hr { border-color: var(--border-soft); opacity: 1; }
     background: linear-gradient(90deg, rgba(99, 102, 241, .25), transparent);
 }
 .form-section-title:first-child { margin-top: 0; }
+.form-section-title svg { width: 15px; height: 15px; flex: none; }
 
 .form-header { display: flex; align-items: center; gap: 1rem; margin-bottom: .25rem; }
 .form-header-icon {
@@ -574,6 +594,23 @@ hr { border-color: var(--border-soft); opacity: 1; }
     box-shadow: 0 8px 18px rgba(99, 102, 241, .3);
 }
 .form-header-icon svg { width: 26px; height: 26px; }
+
+/* highlighted "set as default" style toggle (address form, etc.) */
+.addr-default-toggle {
+    display: flex; align-items: flex-start; gap: .75rem;
+    padding: .9rem 1rem; border: 1px solid var(--border); border-radius: 12px;
+    background: #fcfcfd; cursor: pointer;
+    transition: border-color .12s ease, box-shadow .12s ease, background .12s ease;
+}
+.addr-default-toggle:hover { border-color: #cdd2e4; }
+.addr-default-toggle:has(.form-check-input:checked) {
+    border-color: rgba(99, 102, 241, .5);
+    background: rgba(99, 102, 241, .05);
+    box-shadow: 0 0 0 3px var(--ring);
+}
+.addr-default-toggle .form-check-input { width: 1.15em; height: 1.15em; margin-top: .1rem; flex: none; }
+.addr-default-title { display: block; font-weight: 600; color: var(--ink-strong); }
+.addr-default-hint { display: block; font-size: .85rem; color: var(--muted); margin-top: .1rem; }
 
 /* input with a leading currency/unit adornment (uses Bootstrap .input-group) */
 .input-group-text { background: #f3f4f6; border: 1px solid var(--border); border-radius: 10px 0 0 10px; color: var(--muted); font-weight: 600; }

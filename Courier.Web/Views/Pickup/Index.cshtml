@@ -1,0 +1,146 @@
+@model PickupListViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var action = Model.IsHistory ? "History" : "Index";
+    var statuses = new[] { "Requested", "Scheduled", "Assigned", "Completed", "Cancelled" };
+}
+
+@functions {
+    static string Slug(string status) => (status ?? "").ToLowerInvariant();
+}
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div class="form-header">
+        <span class="form-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </span>
+        <div>
+            <h2 class="mb-1">@Model.Title</h2>
+            <p class="text-muted mb-0">@Model.Subtitle</p>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="@(Model.IsHistory ? "Index" : "History")" class="btn btn-outline-secondary btn-sm">
+            @(Model.IsHistory ? "Active pickups" : "History")
+        </a>
+        @if (Model.CanRequest)
+        {
+            <a asp-action="Request" class="btn btn-primary">
+                <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Request pickup
+            </a>
+        }
+    </div>
+</div>
+
+<form method="get" asp-action="@action" class="mb-3">
+    <div class="filter-bar">
+        <span class="filter-bar__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        </span>
+        <label class="filter-bar__label" for="statusFilter">Status</label>
+        <select id="statusFilter" name="status" class="filter-select" onchange="this.form.submit()">
+            <option value="">@(Model.IsHistory ? "All history" : "All statuses")</option>
+            @foreach (var s in statuses)
+            {
+                if (string.Equals(Model.Status, s, StringComparison.OrdinalIgnoreCase))
+                {
+                    <option value="@s" selected>@s</option>
+                }
+                else
+                {
+                    <option value="@s">@s</option>
+                }
+            }
+        </select>
+    </div>
+</form>
+
+@if (Model.Pickups.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5 mb-0">
+            <p class="mb-1">No pickups to show@(string.IsNullOrWhiteSpace(Model.Status) ? "" : $" with status “{Model.Status}”").</p>
+            @if (Model.CanRequest && !Model.IsHistory)
+            {
+                <a asp-action="Request" class="btn btn-outline-primary mt-2">Request your first pickup</a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="order-table">
+            <thead>
+                <tr>
+                    <th class="order-accent">Pickup</th>
+                    <th>From</th>
+                    <th>Pickup address</th>
+                    <th class="text-center">Parcels</th>
+                    <th>Schedule</th>
+                    <th>Rider</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var p in Model.Pickups)
+            {
+                var slug = Slug(p.Status);
+                <tr>
+                    <td class="order-accent accent-@slug">
+                        <div class="order-num">@p.PickupNumber</div>
+                        <div class="order-sub">@p.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                    </td>
+                    <td>
+                        <div class="order-primary">@(string.IsNullOrWhiteSpace(p.MerchantName) ? p.ContactName : p.MerchantName)</div>
+                        <div class="order-sub">@(string.IsNullOrWhiteSpace(p.ContactPhone) ? "—" : p.ContactPhone)</div>
+                    </td>
+                    <td><div class="pickup-addr">@p.PickupAddress</div></td>
+                    <td class="text-center"><span class="count-chip">@p.ItemCount</span></td>
+                    <td>
+                        @if (string.IsNullOrWhiteSpace(p.ScheduleText)) { <span class="text-muted">—</span> }
+                        else { <span>@p.ScheduleText</span> }
+                    </td>
+                    <td>
+                        @if (string.IsNullOrWhiteSpace(p.AssignedRiderName)) { <span class="text-muted">—</span> }
+                        else { <span>@p.AssignedRiderName</span> }
+                    </td>
+                    <td><span class="status-pill sp-@slug"><span class="status-dot"></span>@p.Status</span></td>
+                    <td class="text-end">
+                        <div class="row-actions justify-content-end">
+                            <a asp-action="Details" asp-route-id="@p.PickupId" class="icon-btn act-view" title="View pickup" aria-label="View pickup">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted small">Page @Model.Page</span>
+        <div class="btn-group">
+            @if (Model.Page > 1)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="@action" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">Previous</a>
+            }
+            @if (Model.HasNextPage)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="@action" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Next</a>
+            }
+        </div>
+    </nav>
+}

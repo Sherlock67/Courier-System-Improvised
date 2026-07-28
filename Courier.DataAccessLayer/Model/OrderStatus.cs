@@ -9,6 +9,11 @@ namespace Courier.DataAccessLayer.Model
         InTransit = 3,
         Delivered = 4,
         Cancelled = 5,
-        Returned = 6
+        Returned = 6,
+
+        // Delivery-management states (appended — existing values must stay stable).
+        OutForDelivery = 7,
+        PartiallyDelivered = 8,
+        Failed = 9
     }
 }

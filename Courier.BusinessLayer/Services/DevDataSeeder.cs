@@ -19,6 +19,8 @@ namespace Courier.BusinessLayer.Services
         public const string CustomerPassword = "Customer@12345";
         public const string MerchantLogin = "merchant";
         public const string MerchantPassword = "Merchant@12345";
+        public const string RiderLogin = "rider";
+        public const string RiderPassword = "Rider@12345";
 
         public static async Task SeedAsync(ApplicationDbContext db, IPasswordHasher hasher)
         {
@@ -52,7 +54,8 @@ namespace Courier.BusinessLayer.Services
             var admin = NewUser("System", "Administrator", AdminLogin, "admin@courier.local", AdminPassword, RoleType.Admin);
             var customer = NewUser("Cathy", "Customer", CustomerLogin, "customer@courier.local", CustomerPassword, RoleType.Customer);
             var merchantUser = NewUser("Mark", "Merchant", MerchantLogin, "merchant@courier.local", MerchantPassword, RoleType.Merchant);
-            db.Users.AddRange(admin, customer, merchantUser);
+            var rider = NewUser("Rana", "Rider", RiderLogin, "rider@courier.local", RiderPassword, RoleType.DeliveryAgent);
+            db.Users.AddRange(admin, customer, merchantUser, rider);
 
             var merchant = new Merchant
             {
@@ -151,7 +154,12 @@ namespace Courier.BusinessLayer.Services
                     DeliveryInstructions = "Fragile — do not drop.",
                     Amount = 5400m,
                     CodAmount = 5400m,
-                    Status = OrderStatus.InTransit,
+                    Status = OrderStatus.OutForDelivery,
+                    AssignedAgentId = rider.UserId,
+                    RouteDate = now.Date,
+                    RouteSequence = 1,
+                    DeliveryOtp = "482913",
+                    OtpVerified = false,
                     CreatedAtUtc = now.AddDays(-2),
                     UpdatedAtUtc = now.AddDays(-1)
                 },
@@ -170,9 +178,68 @@ namespace Courier.BusinessLayer.Services
                     WeightKg = 3.2m,
                     Amount = 800m,
                     CodAmount = 0m,
-                    Status = OrderStatus.Pending,
+                    Status = OrderStatus.OutForDelivery,
+                    AssignedAgentId = rider.UserId,
+                    RouteDate = now.Date,
+                    RouteSequence = 2,
+                    DeliveryOtp = "605218",
+                    OtpVerified = false,
                     CreatedAtUtc = now,
                     UpdatedAtUtc = now
+                });
+
+            db.Pickups.AddRange(
+                new Pickup
+                {
+                    PickupId = Guid.NewGuid(),
+                    PickupNumber = "PU-SAMPLE-0001",
+                    MerchantId = merchant.MerchantId,
+                    RequestedByUserId = merchantUser.UserId,
+                    ContactName = "Mark Merchant",
+                    ContactPhone = "0123456789",
+                    PickupAddress = "12 Trade Street, Dhaka",
+                    ItemCount = 5,
+                    Notes = "Boxes ready at the back entrance.",
+                    Status = PickupStatus.Requested,
+                    CreatedAtUtc = now.AddHours(-5),
+                    UpdatedAtUtc = now.AddHours(-5)
+                },
+                new Pickup
+                {
+                    PickupId = Guid.NewGuid(),
+                    PickupNumber = "PU-SAMPLE-0002",
+                    MerchantId = merchant.MerchantId,
+                    RequestedByUserId = merchantUser.UserId,
+                    ContactName = "Mark Merchant",
+                    ContactPhone = "0123456789",
+                    PickupAddress = "12 Trade Street, Dhaka",
+                    ItemCount = 3,
+                    Status = PickupStatus.Assigned,
+                    ScheduledDate = now.Date.AddDays(1),
+                    TimeSlot = "09:00–12:00",
+                    AssignedRiderId = rider.UserId,
+                    CreatedAtUtc = now.AddDays(-1),
+                    UpdatedAtUtc = now.AddHours(-2)
+                },
+                new Pickup
+                {
+                    PickupId = Guid.NewGuid(),
+                    PickupNumber = "PU-SAMPLE-0003",
+                    MerchantId = merchant.MerchantId,
+                    RequestedByUserId = merchantUser.UserId,
+                    ContactName = "Mark Merchant",
+                    ContactPhone = "0123456789",
+                    PickupAddress = "12 Trade Street, Dhaka",
+                    ItemCount = 8,
+                    Status = PickupStatus.Completed,
+                    ScheduledDate = now.Date.AddDays(-2),
+                    TimeSlot = "14:00–17:00",
+                    AssignedRiderId = rider.UserId,
+                    ConfirmedAtUtc = now.AddDays(-2).AddHours(3),
+                    ConfirmedByUserId = rider.UserId,
+                    ConfirmationNotes = "All 8 parcels collected and scanned.",
+                    CreatedAtUtc = now.AddDays(-3),
+                    UpdatedAtUtc = now.AddDays(-2).AddHours(3)
                 });
 
             await db.SaveChangesAsync();

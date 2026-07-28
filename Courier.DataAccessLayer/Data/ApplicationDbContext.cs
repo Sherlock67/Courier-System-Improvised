@@ -20,6 +20,8 @@ namespace Courier.DataAccessLayer.Data
         public DbSet<Order> Orders { get; set; } = default!;
         public DbSet<ParcelCategory> ParcelCategories { get; set; } = default!;
         public DbSet<ParcelDocument> ParcelDocuments { get; set; } = default!;
+        public DbSet<Pickup> Pickups { get; set; } = default!;
+        public DbSet<DeliveryAttempt> DeliveryAttempts { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -118,6 +120,15 @@ namespace Courier.DataAccessLayer.Data
                       .WithMany(c => c.Orders)
                       .HasForeignKey(o => o.ParcelCategoryId)
                       .OnDelete(DeleteBehavior.SetNull);
+
+                // Delivery agent is optional; unassign if the agent account is removed.
+                entity.HasOne(o => o.AssignedAgent)
+                      .WithMany()
+                      .HasForeignKey(o => o.AssignedAgentId)
+                      .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasIndex(o => o.AssignedAgentId);
+                entity.HasIndex(o => o.RouteDate);
             });
 
             modelBuilder.Entity<ParcelCategory>(entity =>
@@ -132,6 +143,48 @@ namespace Courier.DataAccessLayer.Data
                       .WithMany(o => o.Documents)
                       .HasForeignKey(d => d.OrderId)
                       .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<DeliveryAttempt>(entity =>
+            {
+                entity.HasIndex(d => d.OrderId);
+
+                entity.HasOne(d => d.Order)
+                      .WithMany(o => o.DeliveryAttempts)
+                      .HasForeignKey(d => d.OrderId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // Agent is optional; keep the attempt record if the agent is removed.
+                entity.HasOne(d => d.Agent)
+                      .WithMany()
+                      .HasForeignKey(d => d.AgentId)
+                      .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<Pickup>(entity =>
+            {
+                entity.HasIndex(p => p.PickupNumber).IsUnique();
+                entity.HasIndex(p => p.MerchantId);
+                entity.HasIndex(p => p.AssignedRiderId);
+                entity.HasIndex(p => p.Status);
+
+                // Merchant is optional; detach the pickup rather than delete it.
+                entity.HasOne(p => p.Merchant)
+                      .WithMany()
+                      .HasForeignKey(p => p.MerchantId)
+                      .OnDelete(DeleteBehavior.SetNull);
+
+                // Requester must remain (Restrict) — avoids a cascade path into Pickups.
+                entity.HasOne(p => p.RequestedByUser)
+                      .WithMany()
+                      .HasForeignKey(p => p.RequestedByUserId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                // Rider is optional; unassign if the agent account is removed.
+                entity.HasOne(p => p.AssignedRider)
+                      .WithMany()
+                      .HasForeignKey(p => p.AssignedRiderId)
+                      .OnDelete(DeleteBehavior.SetNull);
             });
 
             // Seed the canonical roles. Values mirror the RoleType enum.
