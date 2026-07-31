@@ -121,6 +121,55 @@ namespace Courier.DataAccessLayer.Migrations
                     b.ToTable("CustomerAddresses");
                 });
 
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.DeliveryAttempt", b =>
+                {
+                    b.Property<Guid>("DeliveryAttemptId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AgentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("AttemptNumber")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeliveredItemCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FailureReason")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("OtpVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReattemptScheduledDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("TotalItemCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("DeliveryAttemptId");
+
+                    b.HasIndex("AgentId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("DeliveryAttempts");
+                });
+
             modelBuilder.Entity("Courier.DataAccessLayer.Model.Merchant", b =>
                 {
                     b.Property<Guid>("MerchantId")
@@ -180,6 +229,9 @@ namespace Courier.DataAccessLayer.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<Guid?>("AssignedAgentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("CodAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -198,9 +250,16 @@ namespace Courier.DataAccessLayer.Migrations
                         .HasMaxLength(400)
                         .HasColumnType("nvarchar(400)");
 
+                    b.Property<int>("DeliveryAttemptCount")
+                        .HasColumnType("int");
+
                     b.Property<string>("DeliveryInstructions")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DeliveryOtp")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<DateTime?>("EstimatedDeliveryUtc")
                         .HasColumnType("datetime2");
@@ -225,8 +284,14 @@ namespace Courier.DataAccessLayer.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<bool>("OtpVerified")
+                        .HasColumnType("bit");
+
                     b.Property<Guid?>("ParcelCategoryId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ReattemptScheduledDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("RecipientName")
                         .IsRequired()
@@ -237,6 +302,16 @@ namespace Courier.DataAccessLayer.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("RouteDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("RouteSequence")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SignaturePath")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -259,6 +334,8 @@ namespace Courier.DataAccessLayer.Migrations
 
                     b.HasKey("OrderId");
 
+                    b.HasIndex("AssignedAgentId");
+
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("MerchantId");
@@ -267,6 +344,8 @@ namespace Courier.DataAccessLayer.Migrations
                         .IsUnique();
 
                     b.HasIndex("ParcelCategoryId");
+
+                    b.HasIndex("RouteDate");
 
                     b.HasIndex("TrackingNumber")
                         .IsUnique();
@@ -376,6 +455,90 @@ namespace Courier.DataAccessLayer.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("PasswordResetTokens");
+                });
+
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.Pickup", b =>
+                {
+                    b.Property<Guid>("PickupId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedRiderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConfirmationNotes")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("ConfirmedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ConfirmedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContactName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ItemCount")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("MerchantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PickupAddress")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("PickupNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("ScheduledDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TimeSlot")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("PickupId");
+
+                    b.HasIndex("AssignedRiderId");
+
+                    b.HasIndex("MerchantId");
+
+                    b.HasIndex("PickupNumber")
+                        .IsUnique();
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Pickups");
                 });
 
             modelBuilder.Entity("Courier.DataAccessLayer.Model.RefreshToken", b =>
@@ -592,6 +755,24 @@ namespace Courier.DataAccessLayer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.DeliveryAttempt", b =>
+                {
+                    b.HasOne("Courier.DataAccessLayer.Model.User", "Agent")
+                        .WithMany()
+                        .HasForeignKey("AgentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Courier.DataAccessLayer.Model.Order", "Order")
+                        .WithMany("DeliveryAttempts")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Agent");
+
+                    b.Navigation("Order");
+                });
+
             modelBuilder.Entity("Courier.DataAccessLayer.Model.Merchant", b =>
                 {
                     b.HasOne("Courier.DataAccessLayer.Model.User", "User")
@@ -605,6 +786,11 @@ namespace Courier.DataAccessLayer.Migrations
 
             modelBuilder.Entity("Courier.DataAccessLayer.Model.Order", b =>
                 {
+                    b.HasOne("Courier.DataAccessLayer.Model.User", "AssignedAgent")
+                        .WithMany()
+                        .HasForeignKey("AssignedAgentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Courier.DataAccessLayer.Model.User", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
@@ -620,6 +806,8 @@ namespace Courier.DataAccessLayer.Migrations
                         .WithMany("Orders")
                         .HasForeignKey("ParcelCategoryId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("AssignedAgent");
 
                     b.Navigation("Customer");
 
@@ -648,6 +836,31 @@ namespace Courier.DataAccessLayer.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Courier.DataAccessLayer.Model.Pickup", b =>
+                {
+                    b.HasOne("Courier.DataAccessLayer.Model.User", "AssignedRider")
+                        .WithMany()
+                        .HasForeignKey("AssignedRiderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Courier.DataAccessLayer.Model.Merchant", "Merchant")
+                        .WithMany()
+                        .HasForeignKey("MerchantId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Courier.DataAccessLayer.Model.User", "RequestedByUser")
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AssignedRider");
+
+                    b.Navigation("Merchant");
+
+                    b.Navigation("RequestedByUser");
                 });
 
             modelBuilder.Entity("Courier.DataAccessLayer.Model.RefreshToken", b =>
@@ -690,6 +903,8 @@ namespace Courier.DataAccessLayer.Migrations
 
             modelBuilder.Entity("Courier.DataAccessLayer.Model.Order", b =>
                 {
+                    b.Navigation("DeliveryAttempts");
+
                     b.Navigation("Documents");
 
                     b.Navigation("TrackingEvents");
