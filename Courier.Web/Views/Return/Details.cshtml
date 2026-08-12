@@ -1,0 +1,111 @@
+@model ReturnDetailsViewModel
+@{
+    var r = Model.Return;
+    ViewData["Title"] = "Return " + r.ReturnNumber;
+    var slug = (r.Status ?? "").ToLowerInvariant();
+    static string Humanize(string s) => System.Text.RegularExpressions.Regex.Replace(s ?? "", "(\\B[A-Z])", " $1");
+}
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div class="form-header">
+        <span class="form-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </span>
+        <div>
+            <h2 class="mb-1">@r.ReturnNumber</h2>
+            <p class="text-muted mb-0">@r.TrackingNumber · @r.RecipientName</p>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="status-pill sp-@slug"><span class="status-dot"></span>@r.Status</span>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="mb-3">Return details</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Parcel</dt>
+                    <dd class="col-sm-8">@r.TrackingNumber @(string.IsNullOrWhiteSpace(r.OrderNumber) ? "" : $"({r.OrderNumber})")</dd>
+                    <dt class="col-sm-4">Merchant</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(r.MerchantName) ? "—" : r.MerchantName)</dd>
+                    <dt class="col-sm-4">Reason</dt>
+                    <dd class="col-sm-8">@Humanize(r.Reason)</dd>
+                    @if (!string.IsNullOrWhiteSpace(r.Notes))
+                    {
+                        <dt class="col-sm-4">Notes</dt>
+                        <dd class="col-sm-8">@r.Notes</dd>
+                    }
+                    <dt class="col-sm-4">Raised by</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(r.RequestedByName) ? "—" : r.RequestedByName) · @r.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+                    <dt class="col-sm-4">Return agent</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(r.AssignedAgentName) ? "Unassigned" : r.AssignedAgentName)</dd>
+                    @if (r.CompletedAtUtc.HasValue)
+                    {
+                        <dt class="col-sm-4">Completed</dt>
+                        <dd class="col-sm-8">@r.CompletedAtUtc.Value.ToString("yyyy-MM-dd HH:mm") UTC</dd>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(r.ResolutionNotes))
+                    {
+                        <dt class="col-sm-4">Resolution</dt>
+                        <dd class="col-sm-8">@r.ResolutionNotes</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body d-flex flex-column gap-3">
+                <h5 class="mb-0">Actions</h5>
+
+                @if (Model.CanReview)
+                {
+                    <form asp-action="Approve" asp-route-id="@r.ParcelReturnId" method="post" class="return-action">
+                        <div class="form-section-title">Approve return</div>
+                        <label class="form-label" for="agentId">Assign return agent (optional)</label>
+                        <select id="agentId" name="agentId" class="form-select" asp-items="Model.AgentOptions">
+                            <option value="">— no agent —</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary btn-sm mt-2">Approve</button>
+                    </form>
+
+                    <form asp-action="Reject" asp-route-id="@r.ParcelReturnId" method="post" class="return-action">
+                        <div class="form-section-title">Reject return</div>
+                        <input type="text" name="notes" class="form-control" placeholder="Reason for rejection (optional)" />
+                        <button type="submit" class="btn btn-outline-danger btn-sm mt-2">Reject</button>
+                    </form>
+                }
+
+                @if (Model.CanComplete)
+                {
+                    <form asp-action="Complete" asp-route-id="@r.ParcelReturnId" method="post" class="return-action">
+                        <div class="form-section-title">Complete return</div>
+                        <textarea name="notes" class="form-control" rows="2" placeholder="Confirmation notes (optional)"></textarea>
+                        <button type="submit" class="btn btn-primary btn-sm mt-2">Mark returned to sender</button>
+                    </form>
+                }
+
+                @if (!Model.CanReview && !Model.CanComplete)
+                {
+                    <p class="text-muted mb-0">No actions available for this return.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .return-action { border-top: 1px solid var(--border-soft); padding-top: .9rem; }
+        .return-action:first-of-type { border-top: none; padding-top: 0; }
+        .return-action .form-section-title { margin: 0 0 .6rem; }
+    </style>
+}

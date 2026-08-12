@@ -35,7 +35,8 @@ namespace Courier.Web.Controllers
             {
                 Name = model.Name,
                 Description = model.Description,
-                IsActive = model.IsActive
+                IsActive = model.IsActive,
+                SlaDays = model.SlaDays
             }, ClientIp);
 
             if (!result.Success)
@@ -60,7 +61,8 @@ namespace Courier.Web.Controllers
                 ParcelCategoryId = c.ParcelCategoryId,
                 Name = c.Name,
                 Description = c.Description,
-                IsActive = c.IsActive
+                IsActive = c.IsActive,
+                SlaDays = c.SlaDays
             });
         }
 
@@ -74,7 +76,8 @@ namespace Courier.Web.Controllers
             {
                 Name = model.Name,
                 Description = model.Description,
-                IsActive = model.IsActive
+                IsActive = model.IsActive,
+                SlaDays = model.SlaDays
             }, ClientIp);
 
             if (!result.Success)

@@ -112,7 +112,8 @@ namespace Courier.Web.Controllers
         public async Task<IActionResult> Request()
         {
             var vm = new PickupRequestViewModel();
-            if (IsMerchant)
+            var merchantId = IsMerchant ? await CurrentMerchantIdAsync() : null;
+            if (IsMerchant && merchantId is not null)
             {
                 var result = await _merchants.GetByUserIdAsync(CurrentUserId);
                 if (result.Success && result.Data is not null)
@@ -121,6 +122,7 @@ namespace Courier.Web.Controllers
                     vm.ContactPhone = result.Data.BusinessPhone ?? string.Empty;
                     vm.PickupAddress = result.Data.BusinessAddress ?? string.Empty;
                 }
+                vm.LinkableParcels = await _pickups.GetLinkableOrdersForMerchantAsync(merchantId.Value);
             }
             return View(vm);
         }
@@ -130,10 +132,15 @@ namespace Courier.Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Request(PickupRequestViewModel model)
         {
-            if (!ModelState.IsValid) return View(model);
-
             var merchantId = IsMerchant ? await CurrentMerchantIdAsync() : null;
             if (IsMerchant && merchantId is null) return Forbid();
+
+            if (!ModelState.IsValid)
+            {
+                if (merchantId is not null)
+                    model.LinkableParcels = await _pickups.GetLinkableOrdersForMerchantAsync(merchantId.Value);
+                return View(model);
+            }
 
             var result = await _pickups.CreateAsync(new CreatePickupRequest
             {
@@ -142,11 +149,13 @@ namespace Courier.Web.Controllers
                 PickupAddress = model.PickupAddress,
                 ItemCount = model.ItemCount,
                 Notes = model.Notes
-            }, CurrentUserId, merchantId, ClientIp);
+            }, CurrentUserId, merchantId, model.SelectedOrderIds, ClientIp);
 
             if (!result.Success || result.Data is null)
             {
                 ModelState.AddModelError(string.Empty, result.Error ?? "Could not create pickup request.");
+                if (merchantId is not null)
+                    model.LinkableParcels = await _pickups.GetLinkableOrdersForMerchantAsync(merchantId.Value);
                 return View(model);
             }
 
@@ -174,7 +183,8 @@ namespace Courier.Web.Controllers
                 Riders = IsAdmin ? await _pickups.GetRidersAsync() : new List<RiderOption>(),
                 CanManage = IsAdmin && isActive,
                 CanConfirm = (IsAdmin || isAssignedRider) && pickup.Status == "Assigned",
-                CanCancel = isActive && (IsAdmin || (IsMerchant && await OwnsAsync(pickup)))
+                CanCancel = isActive && (IsAdmin || (IsMerchant && await OwnsAsync(pickup))),
+                LinkedParcels = await _pickups.GetLinkedParcelsAsync(id)
             });
         }
 

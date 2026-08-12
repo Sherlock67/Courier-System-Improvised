@@ -11,6 +11,7 @@ namespace Courier.BusinessLayer.Dtos
         public string? Description { get; init; }
         public bool IsActive { get; init; }
         public int ParcelCount { get; init; }
+        public int SlaDays { get; init; }
     }
 
     public record SaveParcelCategoryRequest
@@ -18,6 +19,7 @@ namespace Courier.BusinessLayer.Dtos
         [Required, MaxLength(100)] public string Name { get; init; } = string.Empty;
         [MaxLength(300)] public string? Description { get; init; }
         public bool IsActive { get; init; } = true;
+        [Range(1, 60)] public int SlaDays { get; init; } = 3;
     }
 
     // ---------- Documents ----------

@@ -91,6 +91,31 @@
                 </dl>
             </div>
         </div>
+
+        @if (Model.LinkedParcels.Count > 0)
+        {
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="mb-3">Attached parcels <span class="count-chip">@Model.LinkedParcels.Count</span></h5>
+                    <div class="table-responsive">
+                        <table class="order-table">
+                            <thead><tr><th>Parcel</th><th>Recipient</th><th>Status</th></tr></thead>
+                            <tbody>
+                            @foreach (var o in Model.LinkedParcels)
+                            {
+                                var oslug = (o.Status ?? "").ToLowerInvariant();
+                                <tr>
+                                    <td><div class="order-num">@o.TrackingNumber</div><div class="order-sub">@(string.IsNullOrWhiteSpace(o.ItemDescription) ? "Parcel" : o.ItemDescription)</div></td>
+                                    <td>@o.RecipientName</td>
+                                    <td><span class="status-pill sp-@oslug"><span class="status-dot"></span>@o.Status</span></td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 
     <div class="col-lg-5">
@@ -165,7 +190,8 @@
                     @if (Model.CanCancel)
                     {
                         <form asp-action="Cancel" asp-route-id="@p.PickupId" method="post" class="pickup-action pt-2"
-                              onsubmit="return confirm('Cancel this pickup request?');">
+                              data-confirm="This pickup request will be cancelled."
+                              data-confirm-title="Cancel pickup?" data-confirm-action="Yes, cancel" data-confirm-cancel="Keep pickup">
                             <button type="submit" class="btn btn-outline-danger btn-sm">Cancel pickup</button>
                         </form>
                     }

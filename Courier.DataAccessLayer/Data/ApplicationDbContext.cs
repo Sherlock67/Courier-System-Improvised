@@ -22,6 +22,7 @@ namespace Courier.DataAccessLayer.Data
         public DbSet<ParcelDocument> ParcelDocuments { get; set; } = default!;
         public DbSet<Pickup> Pickups { get; set; } = default!;
         public DbSet<DeliveryAttempt> DeliveryAttempts { get; set; } = default!;
+        public DbSet<ParcelReturn> ParcelReturns { get; set; } = default!;
         public DbSet<TrackingEvent> TrackingEvents { get; set; } = default!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -130,8 +131,15 @@ namespace Courier.DataAccessLayer.Data
                       .HasForeignKey(o => o.AssignedAgentId)
                       .OnDelete(DeleteBehavior.Restrict);
 
+                // Pickup is optional; detach the parcel rather than delete it.
+                entity.HasOne(o => o.Pickup)
+                      .WithMany()
+                      .HasForeignKey(o => o.PickupId)
+                      .OnDelete(DeleteBehavior.SetNull);
+
                 entity.HasIndex(o => o.AssignedAgentId);
                 entity.HasIndex(o => o.RouteDate);
+                entity.HasIndex(o => o.PickupId);
             });
 
             modelBuilder.Entity<ParcelCategory>(entity =>
@@ -161,6 +169,29 @@ namespace Courier.DataAccessLayer.Data
                 entity.HasOne(d => d.Agent)
                       .WithMany()
                       .HasForeignKey(d => d.AgentId)
+                      .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            modelBuilder.Entity<ParcelReturn>(entity =>
+            {
+                entity.HasIndex(r => r.ReturnNumber).IsUnique();
+                entity.HasIndex(r => r.OrderId);
+                entity.HasIndex(r => r.Status);
+
+                entity.HasOne(r => r.Order)
+                      .WithMany(o => o.Returns)
+                      .HasForeignKey(r => r.OrderId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                // Keep the requester link (Restrict) — avoids a second cascade path.
+                entity.HasOne(r => r.RequestedByUser)
+                      .WithMany()
+                      .HasForeignKey(r => r.RequestedByUserId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(r => r.AssignedAgent)
+                      .WithMany()
+                      .HasForeignKey(r => r.AssignedAgentId)
                       .OnDelete(DeleteBehavior.SetNull);
             });
 

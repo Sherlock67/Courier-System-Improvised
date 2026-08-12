@@ -25,6 +25,12 @@ namespace Courier.Web.Models
         [MaxLength(500)]
         [Display(Name = "Notes for the rider")]
         public string? Notes { get; set; }
+
+        /// <summary>Ids of the merchant's parcels attached to this pickup (optional).</summary>
+        public List<Guid> SelectedOrderIds { get; set; } = new();
+
+        /// <summary>The merchant's parcels that can be attached (shown as checkboxes).</summary>
+        public IReadOnlyList<OrderDto> LinkableParcels { get; set; } = new List<OrderDto>();
     }
 
     /// <summary>Role-aware pickup listing (active pipeline or history).</summary>
@@ -66,5 +72,8 @@ namespace Courier.Web.Models
 
         /// <summary>The request can still be cancelled.</summary>
         public bool CanCancel { get; set; }
+
+        /// <summary>Parcels attached to this pickup.</summary>
+        public IReadOnlyList<OrderDto> LinkedParcels { get; set; } = new List<OrderDto>();
     }
 }

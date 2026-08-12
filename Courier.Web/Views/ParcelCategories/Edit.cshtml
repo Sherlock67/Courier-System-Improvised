@@ -4,16 +4,26 @@
 }
 
 <div class="row justify-content-center">
-    <div class="col-lg-6">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="mb-0">Edit category</h2>
+    <div class="col-md-8 col-lg-7">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+            <div class="form-header">
+                <span class="form-header-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </span>
+                <div>
+                    <h2 class="mb-1">Edit category</h2>
+                    <p class="text-muted mb-0">Update this parcel classification.</p>
+                </div>
+            </div>
             <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back</a>
         </div>
+
         <div class="card">
-            <div class="card-body p-4">
+            <div class="card-body">
                 <form asp-action="Edit" asp-route-id="@Model.ParcelCategoryId" method="post">
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 @(ViewData.ModelState.ErrorCount > 0 ? "" : "d-none")"></div>
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
                     <input type="hidden" asp-for="ParcelCategoryId" />
+
                     <div class="mb-3">
                         <label asp-for="Name" class="form-label"></label>
                         <input asp-for="Name" class="form-control" />
@@ -21,15 +31,28 @@
                     </div>
                     <div class="mb-3">
                         <label asp-for="Description" class="form-label"></label>
-                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Optional handling notes"></textarea>
                         <span asp-validation-for="Description" class="text-danger"></span>
                     </div>
-                    <div class="form-check mb-4">
-                        <input asp-for="IsActive" class="form-check-input" />
-                        <label asp-for="IsActive" class="form-check-label"></label>
+                    <div class="mb-3">
+                        <label asp-for="SlaDays" class="form-label"></label>
+                        <input asp-for="SlaDays" class="form-control" type="number" min="1" max="60" style="max-width:10rem" />
+                        <div class="form-text">Target delivery time for this category — used to estimate delivery dates and flag SLA breaches.</div>
+                        <span asp-validation-for="SlaDays" class="text-danger"></span>
                     </div>
-                    <button type="submit" class="btn btn-primary">Save changes</button>
-                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+
+                    <label class="addr-default-toggle">
+                        <input asp-for="IsActive" class="form-check-input m-0" />
+                        <span>
+                            <span class="addr-default-title">Active</span>
+                            <span class="addr-default-hint">Only active categories can be assigned to new parcels.</span>
+                        </span>
+                    </label>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">Save changes</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
                 </form>
             </div>
         </div>

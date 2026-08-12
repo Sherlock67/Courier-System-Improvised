@@ -23,6 +23,12 @@ namespace Courier.DataAccessLayer.Model
         /// <summary>Whether the category can be assigned to new parcels.</summary>
         public bool IsActive { get; set; } = true;
 
+        /// <summary>
+        /// Delivery service-level target in days for parcels in this category. Used to set
+        /// each parcel's estimated delivery date and to flag SLA breaches.
+        /// </summary>
+        public int SlaDays { get; set; } = 3;
+
         public DateTime CreatedAtUtc { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
 

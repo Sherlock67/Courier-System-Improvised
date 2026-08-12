@@ -56,9 +56,13 @@ namespace Courier.BusinessLayer.Services
             _db = db;
         }
 
-        /// <summary>Estimated delivery date for a parcel booked at the given time.</summary>
+        /// <summary>Estimated delivery date for a parcel booked at the given time (default SLA).</summary>
         public static DateTime EstimateDeliveryUtc(DateTime bookedAtUtc)
-            => bookedAtUtc.Date.AddDays(DefaultTransitDays).AddHours(18);
+            => EstimateDeliveryUtc(bookedAtUtc, DefaultTransitDays);
+
+        /// <summary>Estimated delivery date using an explicit SLA target in days.</summary>
+        public static DateTime EstimateDeliveryUtc(DateTime bookedAtUtc, int slaDays)
+            => bookedAtUtc.Date.AddDays(slaDays <= 0 ? DefaultTransitDays : slaDays).AddHours(18);
 
         /// <summary>Default customer-facing wording for a checkpoint.</summary>
         public static string DescribeStatus(OrderStatus status) => status switch

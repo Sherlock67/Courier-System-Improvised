@@ -114,6 +114,10 @@ namespace Courier.Web.Models
         [MaxLength(300)]
         public string? Description { get; set; }
 
+        [Range(1, 60)]
+        [Display(Name = "Delivery SLA (days)")]
+        public int SlaDays { get; set; } = 3;
+
         [Display(Name = "Active")]
         public bool IsActive { get; set; } = true;
     }

@@ -14,6 +14,9 @@ namespace Courier.DataAccessLayer.Model
         // Delivery-management states (appended — existing values must stay stable).
         OutForDelivery = 7,
         PartiallyDelivered = 8,
-        Failed = 9
+        Failed = 9,
+
+        /// <summary>A return-to-origin is under way (approved and being sent back).</summary>
+        ReturnInProgress = 10
     }
 }

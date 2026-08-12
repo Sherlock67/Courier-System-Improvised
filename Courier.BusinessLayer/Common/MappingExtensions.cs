@@ -104,7 +104,30 @@ namespace Courier.BusinessLayer.Common
             HasSignature = !string.IsNullOrEmpty(o.SignaturePath),
             SignaturePath = o.SignaturePath,
             DeliveryAttemptCount = o.DeliveryAttemptCount,
-            ReattemptScheduledDate = o.ReattemptScheduledDate
+            ReattemptScheduledDate = o.ReattemptScheduledDate,
+            PickupId = o.PickupId,
+            PickupNumber = o.Pickup?.PickupNumber
+        };
+
+        public static ParcelReturnDto ToDto(this ParcelReturn r) => new()
+        {
+            ParcelReturnId = r.ParcelReturnId,
+            ReturnNumber = r.ReturnNumber,
+            OrderId = r.OrderId,
+            OrderNumber = r.Order?.OrderNumber,
+            TrackingNumber = r.Order?.TrackingNumber,
+            RecipientName = r.Order?.RecipientName,
+            MerchantName = r.Order?.Merchant?.BusinessName,
+            Reason = r.Reason.ToString(),
+            Notes = r.Notes,
+            Status = r.Status.ToString(),
+            RequestedByUserId = r.RequestedByUserId,
+            RequestedByName = r.RequestedByUser is null ? null : $"{r.RequestedByUser.FirstName} {r.RequestedByUser.LastName}".Trim(),
+            AssignedAgentId = r.AssignedAgentId,
+            AssignedAgentName = r.AssignedAgent is null ? null : $"{r.AssignedAgent.FirstName} {r.AssignedAgent.LastName}".Trim(),
+            ResolutionNotes = r.ResolutionNotes,
+            CreatedAtUtc = r.CreatedAtUtc,
+            CompletedAtUtc = r.CompletedAtUtc
         };
 
         public static DeliveryAttemptDto ToDto(this DeliveryAttempt a) => new()
@@ -154,7 +177,8 @@ namespace Courier.BusinessLayer.Common
             Name = c.Name,
             Description = c.Description,
             IsActive = c.IsActive,
-            ParcelCount = c.Orders?.Count ?? 0
+            ParcelCount = c.Orders?.Count ?? 0,
+            SlaDays = c.SlaDays
         };
 
         public static ParcelDocumentDto ToDto(this ParcelDocument d) => new()

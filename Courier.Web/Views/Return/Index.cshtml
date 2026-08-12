@@ -1,0 +1,98 @@
+@model ReturnListViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var statuses = new[] { "Requested", "Approved", "Completed", "Rejected" };
+}
+
+@functions {
+    static string Slug(string s) => (s ?? "").ToLowerInvariant();
+    static string Humanize(string s) => System.Text.RegularExpressions.Regex.Replace(s ?? "", "(\\B[A-Z])", " $1");
+}
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div class="form-header">
+        <span class="form-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        </span>
+        <div>
+            <h2 class="mb-1">@Model.Title</h2>
+            <p class="text-muted mb-0">@Model.Subtitle</p>
+        </div>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="mb-3">
+    <div class="filter-bar">
+        <span class="filter-bar__icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+        </span>
+        <label class="filter-bar__label" for="statusFilter">Status</label>
+        <select id="statusFilter" name="status" class="filter-select" onchange="this.form.submit()">
+            <option value="">All statuses</option>
+            @foreach (var s in statuses)
+            {
+                if (string.Equals(Model.Status, s, StringComparison.OrdinalIgnoreCase)) { <option value="@s" selected>@s</option> }
+                else { <option value="@s">@s</option> }
+            }
+        </select>
+    </div>
+</form>
+
+@if (Model.Returns.Count == 0)
+{
+    <div class="card"><div class="card-body text-center text-muted py-5 mb-0">No returns to show.</div></div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="order-table">
+            <thead>
+                <tr>
+                    <th class="order-accent">Return</th>
+                    <th>Parcel</th>
+                    <th>Reason</th>
+                    <th>Requested by</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var r in Model.Returns)
+            {
+                var slug = Slug(r.Status);
+                <tr>
+                    <td class="order-accent accent-@slug">
+                        <div class="order-num">@r.ReturnNumber</div>
+                        <div class="order-sub">@r.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</div>
+                    </td>
+                    <td>
+                        <div class="order-primary">@r.TrackingNumber</div>
+                        <div class="order-sub">@r.RecipientName</div>
+                    </td>
+                    <td>@Humanize(r.Reason)</td>
+                    <td>@(string.IsNullOrWhiteSpace(r.RequestedByName) ? "—" : r.RequestedByName)</td>
+                    <td><span class="status-pill sp-@slug"><span class="status-dot"></span>@r.Status</span></td>
+                    <td class="text-end">
+                        <div class="row-actions justify-content-end">
+                            <a asp-action="Details" asp-route-id="@r.ParcelReturnId" class="icon-btn act-view" title="View return" aria-label="View return">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted small">Page @Model.Page</span>
+        <div class="btn-group">
+            @if (Model.Page > 1) { <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page - 1)">Previous</a> }
+            @if (Model.HasNextPage) { <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-page="@(Model.Page + 1)">Next</a> }
+        </div>
+    </nav>
+}

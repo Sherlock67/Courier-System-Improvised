@@ -80,6 +80,26 @@ namespace Courier.BusinessLayer.Dtos
         public int DeliveryAttemptCount { get; init; }
         public DateTime? ReattemptScheduledDate { get; init; }
 
+        /// <summary>The pickup this parcel was collected on, when linked.</summary>
+        public Guid? PickupId { get; init; }
+        public string? PickupNumber { get; init; }
+
+        // ---- SLA (derived from the estimate + actual delivery) ----
+        private static readonly string[] ClosedStatuses = { "Delivered", "Cancelled", "Returned" };
+
+        /// <summary>True when an undelivered parcel has passed its estimated delivery date.</summary>
+        public bool IsLate =>
+            DeliveredAtUtc is null
+            && EstimatedDeliveryUtc.HasValue
+            && EstimatedDeliveryUtc.Value < DateTime.UtcNow
+            && !ClosedStatuses.Contains(Status);
+
+        /// <summary>Whether a delivered parcel met its estimated delivery date (null if not delivered).</summary>
+        public bool? DeliveredOnTime =>
+            DeliveredAtUtc.HasValue && EstimatedDeliveryUtc.HasValue
+                ? DeliveredAtUtc.Value <= EstimatedDeliveryUtc.Value
+                : null;
+
         /// <summary>Convenience: "30 × 20 × 10 cm" or null when no dimensions set.</summary>
         public string? DimensionsText =>
             LengthCm.HasValue || WidthCm.HasValue || HeightCm.HasValue

@@ -45,8 +45,10 @@ namespace Courier.BusinessLayer.Services
             if (merchantId.HasValue && !await _db.Merchants.AnyAsync(m => m.MerchantId == merchantId.Value))
                 return ServiceResult<OrderDto>.Fail("Merchant not found.", ErrorType.Validation);
 
-            if (request.ParcelCategoryId.HasValue &&
-                !await _db.ParcelCategories.AnyAsync(c => c.ParcelCategoryId == request.ParcelCategoryId.Value))
+            var category = request.ParcelCategoryId.HasValue
+                ? await _db.ParcelCategories.FirstOrDefaultAsync(c => c.ParcelCategoryId == request.ParcelCategoryId.Value)
+                : null;
+            if (request.ParcelCategoryId.HasValue && category is null)
                 return ServiceResult<OrderDto>.Fail("Parcel category not found.", ErrorType.Validation);
 
             var now = DateTime.UtcNow;
@@ -70,7 +72,7 @@ namespace Courier.BusinessLayer.Services
                 Amount = request.Amount,
                 CodAmount = request.CodAmount,
                 Status = OrderStatus.Pending,
-                EstimatedDeliveryUtc = TrackingService.EstimateDeliveryUtc(now),
+                EstimatedDeliveryUtc = TrackingService.EstimateDeliveryUtc(now, category?.SlaDays ?? 0),
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };

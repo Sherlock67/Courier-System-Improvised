@@ -12,7 +12,13 @@ namespace Courier.BusinessLayer.Services
     /// </summary>
     public interface IPickupService
     {
-        Task<ServiceResult<PickupDto>> CreateAsync(CreatePickupRequest request, Guid requestedByUserId, Guid? merchantId, string? ip = null);
+        Task<ServiceResult<PickupDto>> CreateAsync(CreatePickupRequest request, Guid requestedByUserId, Guid? merchantId, IReadOnlyList<Guid>? orderIds = null, string? ip = null);
+
+        /// <summary>A merchant's parcels that can still be attached to a pickup (not yet collected or linked).</summary>
+        Task<IReadOnlyList<OrderDto>> GetLinkableOrdersForMerchantAsync(Guid merchantId);
+
+        /// <summary>The parcels attached to a pickup.</summary>
+        Task<IReadOnlyList<OrderDto>> GetLinkedParcelsAsync(Guid pickupId);
 
         Task<IReadOnlyList<PickupDto>> GetAllAsync(string? status = null, int page = 1, int pageSize = 20);
         Task<IReadOnlyList<PickupDto>> GetForMerchantAsync(Guid merchantId, string? status = null, int page = 1, int pageSize = 20);
@@ -33,21 +39,38 @@ namespace Courier.BusinessLayer.Services
     {
         private readonly ApplicationDbContext _db;
         private readonly IActivityLogService _activityLog;
+        private readonly ITrackingService _tracking;
 
-        public PickupService(ApplicationDbContext db, IActivityLogService activityLog)
+        private static readonly OrderStatus[] LinkableStatuses = { OrderStatus.Pending, OrderStatus.Confirmed };
+
+        public PickupService(ApplicationDbContext db, IActivityLogService activityLog, ITrackingService tracking)
         {
             _db = db;
             _activityLog = activityLog;
+            _tracking = tracking;
         }
 
         public async Task<ServiceResult<PickupDto>> CreateAsync(
-            CreatePickupRequest request, Guid requestedByUserId, Guid? merchantId, string? ip = null)
+            CreatePickupRequest request, Guid requestedByUserId, Guid? merchantId, IReadOnlyList<Guid>? orderIds = null, string? ip = null)
         {
             if (!await _db.Users.AnyAsync(u => u.UserId == requestedByUserId))
                 return ServiceResult<PickupDto>.Fail("Requesting user not found.", ErrorType.Validation);
 
             if (merchantId.HasValue && !await _db.Merchants.AnyAsync(m => m.MerchantId == merchantId.Value))
                 return ServiceResult<PickupDto>.Fail("Merchant not found.", ErrorType.Validation);
+
+            // Resolve any parcels the requester chose to attach to this pickup.
+            List<Order> linked = new();
+            if (orderIds is { Count: > 0 })
+            {
+                var ids = orderIds.ToHashSet();
+                linked = await _db.Orders.Where(o =>
+                    ids.Contains(o.OrderId)
+                    && o.PickupId == null
+                    && LinkableStatuses.Contains(o.Status)
+                    && (merchantId == null || o.MerchantId == merchantId))
+                    .ToListAsync();
+            }
 
             var now = DateTime.UtcNow;
             var pickup = new Pickup
@@ -59,7 +82,7 @@ namespace Courier.BusinessLayer.Services
                 ContactName = request.ContactName.Trim(),
                 ContactPhone = request.ContactPhone?.Trim() ?? string.Empty,
                 PickupAddress = request.PickupAddress.Trim(),
-                ItemCount = request.ItemCount < 1 ? 1 : request.ItemCount,
+                ItemCount = linked.Count > 0 ? linked.Count : (request.ItemCount < 1 ? 1 : request.ItemCount),
                 Notes = request.Notes?.Trim(),
                 Status = PickupStatus.Requested,
                 CreatedAtUtc = now,
@@ -67,11 +90,40 @@ namespace Courier.BusinessLayer.Services
             };
 
             _db.Pickups.Add(pickup);
+            foreach (var o in linked)
+            {
+                o.PickupId = pickup.PickupId;
+                o.UpdatedAtUtc = now;
+            }
+
             await _db.SaveChangesAsync();
             await _activityLog.LogAsync("PickupRequested", requestedByUserId,
-                $"Pickup {pickup.PickupNumber} requested ({pickup.ItemCount} parcel(s)).", ip);
+                $"Pickup {pickup.PickupNumber} requested ({pickup.ItemCount} parcel(s), {linked.Count} linked).", ip);
 
             return ServiceResult<PickupDto>.Ok((await LoadAsync(pickup.PickupId))!.ToDto());
+        }
+
+        public async Task<IReadOnlyList<OrderDto>> GetLinkableOrdersForMerchantAsync(Guid merchantId)
+        {
+            var orders = await _db.Orders
+                .Include(o => o.ParcelCategory)
+                .AsNoTracking()
+                .Where(o => o.MerchantId == merchantId && o.PickupId == null && LinkableStatuses.Contains(o.Status))
+                .OrderByDescending(o => o.CreatedAtUtc)
+                .Take(200)
+                .ToListAsync();
+            return orders.Select(o => o.ToDto()).ToList();
+        }
+
+        public async Task<IReadOnlyList<OrderDto>> GetLinkedParcelsAsync(Guid pickupId)
+        {
+            var orders = await _db.Orders
+                .Include(o => o.ParcelCategory)
+                .AsNoTracking()
+                .Where(o => o.PickupId == pickupId)
+                .OrderByDescending(o => o.CreatedAtUtc)
+                .ToListAsync();
+            return orders.Select(o => o.ToDto()).ToList();
         }
 
         public Task<IReadOnlyList<PickupDto>> GetAllAsync(string? status = null, int page = 1, int pageSize = 20)
@@ -152,15 +204,30 @@ namespace Courier.BusinessLayer.Services
             if (pickup.AssignedRiderId is null)
                 return ServiceResult<PickupDto>.Fail("Assign a rider before confirming the pickup.", ErrorType.Validation);
 
+            var now = DateTime.UtcNow;
             pickup.Status = PickupStatus.Completed;
-            pickup.ConfirmedAtUtc = DateTime.UtcNow;
+            pickup.ConfirmedAtUtc = now;
             pickup.ConfirmedByUserId = actorId;
             pickup.ConfirmationNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
-            pickup.UpdatedAtUtc = DateTime.UtcNow;
+            pickup.UpdatedAtUtc = now;
+
+            // Move any parcels attached to this pickup to "Picked up".
+            var linked = await _db.Orders
+                .Where(o => o.PickupId == pickupId && LinkableStatuses.Contains(o.Status))
+                .ToListAsync();
+            foreach (var o in linked)
+            {
+                o.Status = OrderStatus.PickedUp;
+                o.UpdatedAtUtc = now;
+            }
 
             await _db.SaveChangesAsync();
             await _activityLog.LogAsync("PickupConfirmed", actorId,
-                $"Pickup {pickup.PickupNumber} confirmed as collected.", ip);
+                $"Pickup {pickup.PickupNumber} confirmed as collected{(linked.Count > 0 ? $" ({linked.Count} parcel(s) picked up)" : "")}.", ip);
+
+            foreach (var o in linked)
+                await _tracking.AddEventAsync(o.OrderId, OrderStatus.PickedUp,
+                    description: "Parcel picked up by our courier.", actorId: actorId, occurredAtUtc: now);
 
             return ServiceResult<PickupDto>.Ok((await LoadAsync(pickupId))!.ToDto());
         }

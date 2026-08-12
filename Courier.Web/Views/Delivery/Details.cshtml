@@ -49,6 +49,18 @@
                     <dd class="col-sm-8">@(string.IsNullOrWhiteSpace(o.AssignedAgentName) ? "Unassigned" : o.AssignedAgentName)</dd>
                     <dt class="col-sm-4">Route</dt>
                     <dd class="col-sm-8">@(o.RouteDate.HasValue ? o.RouteDate.Value.ToString("yyyy-MM-dd") + (o.RouteSequence.HasValue ? $" · stop #{o.RouteSequence}" : "") : "Not planned")</dd>
+                    @if (!string.IsNullOrWhiteSpace(o.PickupNumber))
+                    {
+                        <dt class="col-sm-4">Pickup</dt>
+                        <dd class="col-sm-8"><a asp-controller="Pickup" asp-action="Details" asp-route-id="@o.PickupId">@o.PickupNumber</a></dd>
+                    }
+                    <dt class="col-sm-4">Estimated delivery</dt>
+                    <dd class="col-sm-8">
+                        @(o.EstimatedDeliveryUtc?.ToString("dd MMM yyyy") ?? "—")
+                        @if (o.IsLate) { <span class="status-pill sp-failed ms-1"><span class="status-dot"></span>Late</span> }
+                        else if (o.DeliveredOnTime == true) { <span class="status-pill sp-delivered ms-1"><span class="status-dot"></span>On time</span> }
+                        else if (o.DeliveredOnTime == false) { <span class="status-pill sp-failed ms-1"><span class="status-dot"></span>Late</span> }
+                    </dd>
                     <dt class="col-sm-4">OTP</dt>
                     <dd class="col-sm-8">
                         @if (o.OtpVerified) { <span class="badge bg-success">Verified</span> }
@@ -176,7 +188,26 @@
                     </form>
                 }
 
-                @if (!Model.CanAssign && !Model.CanDeliver && !Model.CanReattempt)
+                @if (Model.ActiveReturn is not null)
+                {
+                    <div class="delivery-action">
+                        <div class="form-section-title">Return to origin</div>
+                        <p class="mb-1">
+                            <span class="status-pill sp-@Model.ActiveReturn.Status.ToLowerInvariant()"><span class="status-dot"></span>@Model.ActiveReturn.Status</span>
+                        </p>
+                        <a asp-controller="Return" asp-action="Details" asp-route-id="@Model.ActiveReturn.ParcelReturnId" class="btn btn-outline-secondary btn-sm mt-1">View return @Model.ActiveReturn.ReturnNumber</a>
+                    </div>
+                }
+                else if (Model.CanReturn)
+                {
+                    <div class="delivery-action">
+                        <div class="form-section-title">Return to origin</div>
+                        <p class="text-muted small mb-2">Undeliverable or refused? Send the parcel back to the sender.</p>
+                        <a asp-controller="Return" asp-action="Request" asp-route-orderId="@o.OrderId" class="btn btn-outline-danger btn-sm">Initiate return</a>
+                    </div>
+                }
+
+                @if (!Model.CanAssign && !Model.CanDeliver && !Model.CanReattempt && !Model.CanReturn && Model.ActiveReturn is null)
                 {
                     <p class="text-muted mb-0">No actions available for this delivery.</p>
                 }

@@ -70,6 +70,10 @@ namespace Courier.DataAccessLayer.Model
 
         public OrderStatus Status { get; set; } = OrderStatus.Pending;
 
+        /// <summary>The pickup this parcel was collected on, when linked to one.</summary>
+        public Guid? PickupId { get; set; }
+        public Pickup? Pickup { get; set; }
+
         // ---- Delivery management ----
 
         /// <summary>The delivery agent (rider) responsible for delivering this parcel.</summary>
@@ -116,5 +120,8 @@ namespace Courier.DataAccessLayer.Model
 
         /// <summary>The history of delivery attempts for this order.</summary>
         public ICollection<DeliveryAttempt> DeliveryAttempts { get; set; } = new List<DeliveryAttempt>();
+
+        /// <summary>Return-to-origin requests raised against this order.</summary>
+        public ICollection<ParcelReturn> Returns { get; set; } = new List<ParcelReturn>();
     }
 }

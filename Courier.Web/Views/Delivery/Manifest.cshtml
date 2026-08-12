@@ -1,0 +1,103 @@
+@model ManifestViewModel
+@{
+    ViewData["Title"] = "Run sheet";
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 no-print">
+    <div class="form-header">
+        <span class="form-header-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </span>
+        <div>
+            <h2 class="mb-1">Run sheet</h2>
+            <p class="text-muted mb-0">Printable delivery manifest for a rider's route.</p>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-primary" onclick="window.print()">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print
+        </button>
+        <a asp-action="@(User.IsInRole("Admin") ? "Index" : "Route")" class="btn btn-outline-secondary">Back</a>
+    </div>
+</div>
+
+<div class="manifest-sheet">
+    <div class="manifest-head">
+        <div>
+            <div class="manifest-brand">Courier · Delivery Run Sheet</div>
+            <div class="manifest-meta">
+                <strong>Agent:</strong> @Model.AgentName<br />
+                <strong>Route date:</strong> @(Model.RouteDate?.ToString("dd MMM yyyy") ?? "All assigned")<br />
+                <strong>Generated:</strong> @Model.GeneratedAtUtc.ToString("dd MMM yyyy HH:mm") UTC
+            </div>
+        </div>
+        <div class="manifest-totals">
+            <div><span class="manifest-num">@Model.StopCount</span><span class="manifest-lbl">stops</span></div>
+            <div><span class="manifest-num">৳@Model.TotalCod.ToString("N0")</span><span class="manifest-lbl">COD to collect</span></div>
+        </div>
+    </div>
+
+    @if (Model.Stops.Count == 0)
+    {
+        <p class="text-muted py-4 text-center mb-0">No stops on this route.</p>
+    }
+    else
+    {
+        <table class="manifest-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Tracking</th>
+                    <th>Recipient</th>
+                    <th>Address</th>
+                    <th class="text-end">COD</th>
+                    <th>Status</th>
+                    <th class="sig-col">Signature</th>
+                </tr>
+            </thead>
+            <tbody>
+            @{ var n = 0; }
+            @foreach (var o in Model.Stops)
+            {
+                <tr>
+                    <td>@(o.RouteSequence?.ToString() ?? (++n).ToString())</td>
+                    <td class="mono">@o.TrackingNumber</td>
+                    <td>@o.RecipientName<br /><span class="muted">@(string.IsNullOrWhiteSpace(o.RecipientPhone) ? "" : o.RecipientPhone)</span></td>
+                    <td>@o.DeliveryAddress</td>
+                    <td class="text-end">৳@o.CodAmount.ToString("N0")</td>
+                    <td>@o.Status</td>
+                    <td class="sig-col"></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>
+
+@section Styles {
+    <style>
+        .manifest-sheet { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; }
+        .manifest-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
+            border-bottom: 2px solid var(--ink-strong); padding-bottom: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+        .manifest-brand { font-size: 1.15rem; font-weight: 800; color: var(--ink-strong); margin-bottom: .5rem; }
+        .manifest-meta { font-size: .9rem; color: var(--ink); line-height: 1.6; }
+        .manifest-totals { display: flex; gap: 1.5rem; text-align: right; }
+        .manifest-num { display: block; font-size: 1.5rem; font-weight: 800; color: var(--ink-strong); line-height: 1; }
+        .manifest-lbl { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+        .manifest-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+        .manifest-table th { text-align: left; padding: .5rem .5rem; border-bottom: 1px solid var(--ink-strong);
+            font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+        .manifest-table td { padding: .55rem .5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .manifest-table .mono { font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
+        .manifest-table .muted { color: var(--muted); font-size: .82rem; }
+        .manifest-table .sig-col { width: 130px; }
+
+        @@media print {
+            .no-print, .app-sidebar, .app-footer { display: none !important; }
+            .app-content__main { padding: 0 !important; }
+            .manifest-sheet { border: none; border-radius: 0; padding: 0; }
+            body, .app-shell, .app-content { background: #fff !important; }
+        }
+    </style>
+}

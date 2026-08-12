@@ -1,6 +1,7 @@
 @model DeliveryBoardViewModel
 @{
     ViewData["Title"] = "Deliveries";
+    var agentAssignOptions = Model.AgentOptions.Where(a => !string.IsNullOrEmpty(a.Value)).ToList();
 }
 
 @functions {
@@ -20,10 +21,16 @@
             <p class="text-muted mb-0">Assign agents, plan routes and track every delivery.</p>
         </div>
     </div>
-    <a asp-action="PlanRoute" class="btn btn-primary">
-        <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/></svg>
-        Plan route
-    </a>
+    <div class="d-flex align-items-center gap-2">
+        @if (Model.AgentId.HasValue)
+        {
+            <a asp-action="Manifest" asp-route-agentId="@Model.AgentId" asp-route-date="@(Model.RouteDate?.ToString("yyyy-MM-dd"))" class="btn btn-outline-secondary">Run sheet</a>
+        }
+        <a asp-action="PlanRoute" class="btn btn-primary">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/></svg>
+            Plan route
+        </a>
+    </div>
 </div>
 
 <form method="get" asp-action="Index" class="delivery-filters mb-3">
@@ -35,6 +42,10 @@
         <option value="no" selected="@(Model.Assigned == "no")">Unassigned only</option>
     </select>
     <input type="date" name="routeDate" class="form-control" value="@(Model.RouteDate?.ToString("yyyy-MM-dd"))" onchange="this.form.submit()" />
+    <label class="late-toggle">
+        <input type="checkbox" name="late" value="true" onchange="this.form.submit()" checked="@Model.LateOnly" />
+        <span>Late only</span>
+    </label>
     <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
 </form>
 
@@ -44,65 +55,106 @@
 }
 else
 {
-    <div class="table-responsive">
-        <table class="order-table">
-            <thead>
-                <tr>
-                    <th class="order-accent">Order</th>
-                    <th>Recipient</th>
-                    <th>Agent</th>
-                    <th>Route</th>
-                    <th class="text-center">Attempts</th>
-                    <th>Status</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (var o in Model.Orders)
-            {
-                var slug = Slug(o.Status);
-                <tr>
-                    <td class="order-accent accent-@slug">
-                        <div class="order-num">@o.TrackingNumber</div>
-                        <div class="order-sub">@o.OrderNumber</div>
-                    </td>
-                    <td>
-                        <div class="order-primary">@o.RecipientName</div>
-                        <div class="order-sub">@o.DeliveryAddress</div>
-                    </td>
-                    <td>
-                        @if (string.IsNullOrWhiteSpace(o.AssignedAgentName)) { <span class="text-muted">Unassigned</span> }
-                        else { <span>@o.AssignedAgentName</span> }
-                    </td>
-                    <td>
-                        @if (o.RouteDate.HasValue) { <span>@o.RouteDate.Value.ToString("yyyy-MM-dd")@(o.RouteSequence.HasValue ? $" · #{o.RouteSequence}" : "")</span> }
-                        else { <span class="text-muted">—</span> }
-                    </td>
-                    <td class="text-center"><span class="count-chip @(o.DeliveryAttemptCount == 0 ? "is-zero" : "")">@o.DeliveryAttemptCount</span></td>
-                    <td><span class="status-pill sp-@slug"><span class="status-dot"></span>@o.Status</span></td>
-                    <td class="text-end">
-                        <div class="row-actions justify-content-end">
-                            <a asp-action="Details" asp-route-id="@o.OrderId" class="icon-btn act-view" title="Manage delivery" aria-label="Manage delivery">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
+    <form asp-action="BulkAssign" method="post" id="bulkForm">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <input type="hidden" name="filterAgentId" value="@Model.AgentId" />
+        <input type="hidden" name="assigned" value="@Model.Assigned" />
+        <input type="hidden" name="late" value="@Model.LateOnly.ToString().ToLowerInvariant()" />
+
+        <div class="bulk-bar" id="bulkBar">
+            <span class="bulk-count"><strong id="bulkCount">0</strong> selected</span>
+            <select name="agentId" class="form-select" required style="max-width:16rem">
+                <option value="">— assign selected to agent —</option>
+                @foreach (var a in agentAssignOptions)
+                {
+                    <option value="@a.Value">@a.Text</option>
+                }
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Assign</button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="order-table">
+                <thead>
+                    <tr>
+                        <th style="width:2.5rem"><input type="checkbox" id="selectAll" class="form-check-input" /></th>
+                        <th class="order-accent">Order</th>
+                        <th>Recipient</th>
+                        <th>Agent</th>
+                        <th>Route</th>
+                        <th>ETA / SLA</th>
+                        <th class="text-center">Attempts</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var o in Model.Orders)
+                {
+                    var slug = Slug(o.Status);
+                    <tr>
+                        <td><input type="checkbox" name="orderIds" value="@o.OrderId" class="form-check-input row-check" /></td>
+                        <td class="order-accent accent-@slug">
+                            <div class="order-num">@o.TrackingNumber</div>
+                            <div class="order-sub">@o.OrderNumber</div>
+                        </td>
+                        <td>
+                            <div class="order-primary">@o.RecipientName</div>
+                            <div class="order-sub">@o.DeliveryAddress</div>
+                        </td>
+                        <td>
+                            @if (string.IsNullOrWhiteSpace(o.AssignedAgentName)) { <span class="text-muted">Unassigned</span> }
+                            else { <span>@o.AssignedAgentName</span> }
+                        </td>
+                        <td>
+                            @if (o.RouteDate.HasValue) { <span>@o.RouteDate.Value.ToString("yyyy-MM-dd")@(o.RouteSequence.HasValue ? $" · #{o.RouteSequence}" : "")</span> }
+                            else { <span class="text-muted">—</span> }
+                        </td>
+                        <td>
+                            @if (o.IsLate)
+                            {
+                                <span class="status-pill sp-failed"><span class="status-dot"></span>Late</span>
+                            }
+                            else if (o.DeliveredOnTime == true)
+                            {
+                                <span class="status-pill sp-delivered"><span class="status-dot"></span>On time</span>
+                            }
+                            else if (o.DeliveredOnTime == false)
+                            {
+                                <span class="status-pill sp-failed"><span class="status-dot"></span>Late</span>
+                            }
+                            else if (o.EstimatedDeliveryUtc.HasValue)
+                            {
+                                <span class="text-muted">@o.EstimatedDeliveryUtc.Value.ToString("dd MMM")</span>
+                            }
+                            else { <span class="text-muted">—</span> }
+                        </td>
+                        <td class="text-center"><span class="count-chip @(o.DeliveryAttemptCount == 0 ? "is-zero" : "")">@o.DeliveryAttemptCount</span></td>
+                        <td><span class="status-pill sp-@slug"><span class="status-dot"></span>@o.Status</span></td>
+                        <td class="text-end">
+                            <div class="row-actions justify-content-end">
+                                <a asp-action="Details" asp-route-id="@o.OrderId" class="icon-btn act-view" title="Manage delivery" aria-label="Manage delivery">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </form>
 
     <nav class="d-flex justify-content-between align-items-center mt-3">
         <span class="text-muted small">Page @Model.Page</span>
         <div class="btn-group">
             @if (Model.Page > 1)
             {
-                <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-agentId="@Model.AgentId" asp-route-assigned="@Model.Assigned" asp-route-routeDate="@(Model.RouteDate?.ToString("yyyy-MM-dd"))" asp-route-page="@(Model.Page - 1)">Previous</a>
+                <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-agentId="@Model.AgentId" asp-route-assigned="@Model.Assigned" asp-route-late="@Model.LateOnly" asp-route-routeDate="@(Model.RouteDate?.ToString("yyyy-MM-dd"))" asp-route-page="@(Model.Page - 1)">Previous</a>
             }
             @if (Model.HasNextPage)
             {
-                <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-agentId="@Model.AgentId" asp-route-assigned="@Model.Assigned" asp-route-routeDate="@(Model.RouteDate?.ToString("yyyy-MM-dd"))" asp-route-page="@(Model.Page + 1)">Next</a>
+                <a class="btn btn-outline-secondary btn-sm" asp-action="Index" asp-route-status="@Model.Status" asp-route-agentId="@Model.AgentId" asp-route-assigned="@Model.Assigned" asp-route-late="@Model.LateOnly" asp-route-routeDate="@(Model.RouteDate?.ToString("yyyy-MM-dd"))" asp-route-page="@(Model.Page + 1)">Next</a>
             }
         </div>
     </nav>
@@ -111,6 +163,40 @@ else
 @section Styles {
     <style>
         .delivery-filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
-        .delivery-filters .form-select, .delivery-filters .form-control { width: auto; min-width: 12rem; }
+        .delivery-filters .form-control { width: auto; min-width: 12rem; }
+        .delivery-filters .select-shell { flex: 0 0 13rem; }
+        .delivery-filters .form-select { width: auto; min-width: 12rem; }
+        .late-toggle { display: inline-flex; align-items: center; gap: .4rem; margin: 0; padding: .45rem .8rem;
+            border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; font-weight: 600; color: var(--muted); }
+        .late-toggle:has(input:checked) { border-color: #fca5a5; background: #fee2e2; color: #991b1b; }
+
+        .bulk-bar { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; margin-bottom: .75rem;
+            border: 1px dashed var(--border); border-radius: 12px; background: #fafbfe; opacity: .55; pointer-events: none;
+            transition: opacity .12s ease; flex-wrap: wrap; }
+        .bulk-bar.is-active { opacity: 1; pointer-events: auto; border-style: solid; border-color: rgba(99,102,241,.4); background: rgba(99,102,241,.05); }
+        .bulk-count { font-size: .9rem; color: var(--ink); }
     </style>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var bar = document.getElementById('bulkBar');
+            var count = document.getElementById('bulkCount');
+            var selectAll = document.getElementById('selectAll');
+            var checks = Array.prototype.slice.call(document.querySelectorAll('.row-check'));
+            function refresh() {
+                var n = checks.filter(function (c) { return c.checked; }).length;
+                count.textContent = n;
+                bar.classList.toggle('is-active', n > 0);
+                if (selectAll) selectAll.checked = n > 0 && n === checks.length;
+            }
+            checks.forEach(function (c) { c.addEventListener('change', refresh); });
+            if (selectAll) selectAll.addEventListener('change', function () {
+                checks.forEach(function (c) { c.checked = selectAll.checked; });
+                refresh();
+            });
+            refresh();
+        })();
+    </script>
 }

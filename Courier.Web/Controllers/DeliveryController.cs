@@ -24,12 +24,15 @@ namespace Courier.Web.Controllers
 
         private readonly IDeliveryService _delivery;
         private readonly IParcelDocumentService _documents;
+        private readonly IReturnService _returns;
         private readonly IWebHostEnvironment _env;
 
-        public DeliveryController(IDeliveryService delivery, IParcelDocumentService documents, IWebHostEnvironment env)
+        public DeliveryController(IDeliveryService delivery, IParcelDocumentService documents,
+            IReturnService returns, IWebHostEnvironment env)
         {
             _delivery = delivery;
             _documents = documents;
+            _returns = returns;
             _env = env;
         }
 
@@ -49,12 +52,12 @@ namespace Courier.Web.Controllers
         // ---- Landing: board for admins, route for agents ----
 
         [HttpGet]
-        public async Task<IActionResult> Index(string? status, Guid? agentId, DateTime? routeDate, string? assigned, int page = 1)
+        public async Task<IActionResult> Index(string? status, Guid? agentId, DateTime? routeDate, string? assigned, bool late = false, int page = 1)
         {
             if (IsAgent && !IsAdmin) return RedirectToAction(nameof(Route));
 
             bool? assignedFilter = assigned switch { "yes" => true, "no" => false, _ => null };
-            var orders = await _delivery.GetForAdminAsync(status, agentId, routeDate, assignedFilter, page, PageSize);
+            var orders = await _delivery.GetForAdminAsync(status, agentId, routeDate, assignedFilter, late, page, PageSize);
 
             return View(new DeliveryBoardViewModel
             {
@@ -65,6 +68,7 @@ namespace Courier.Web.Controllers
                 AgentId = agentId,
                 RouteDate = routeDate,
                 Assigned = assigned,
+                LateOnly = late,
                 AgentOptions = await BuildAgentOptionsAsync(agentId, includeAll: true),
                 StatusOptions = BuildStatusOptions(status)
             });
@@ -85,6 +89,44 @@ namespace Courier.Web.Controllers
             });
         }
 
+        // ---- Bulk assign (admin) ----
+
+        [HttpPost]
+        [Authorize(Roles = "Admin")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BulkAssign(List<Guid> orderIds, Guid agentId, string? status, Guid? filterAgentId, string? assigned, bool late = false)
+        {
+            var result = await _delivery.BulkAssignAsync(orderIds, agentId, CurrentUserId, ClientIp);
+            TempData[result.Success ? "Success" : "Error"] = result.Success
+                ? $"{result.Data} delivery(ies) assigned."
+                : result.Error;
+            return RedirectToAction(nameof(Index), new { status, agentId = filterAgentId, assigned, late });
+        }
+
+        // ---- Run sheet / manifest ----
+
+        [HttpGet]
+        [Authorize(Roles = "Admin,DeliveryAgent")]
+        public async Task<IActionResult> Manifest(Guid? agentId, DateTime? date)
+        {
+            var targetAgent = IsAdmin && agentId.HasValue ? agentId.Value : CurrentUserId;
+            var stops = await _delivery.GetForAgentAsync(targetAgent, date);
+
+            var agentName = stops.FirstOrDefault()?.AssignedAgentName;
+            if (string.IsNullOrWhiteSpace(agentName))
+            {
+                var agents = await _delivery.GetAgentsAsync();
+                agentName = agents.FirstOrDefault(a => a.UserId == targetAgent)?.Name ?? "Delivery agent";
+            }
+
+            return View(new ManifestViewModel
+            {
+                Stops = stops,
+                AgentName = agentName,
+                RouteDate = date
+            });
+        }
+
         // ---- Details ----
 
         [HttpGet]
@@ -96,6 +138,7 @@ namespace Courier.Web.Controllers
             if (!CanAccess(order)) return Forbid();
 
             var active = order.Status is not ("Delivered" or "Cancelled" or "Returned");
+            var activeReturn = await _returns.GetActiveForOrderAsync(id);
 
             return View(new DeliveryDetailsViewModel
             {
@@ -106,6 +149,8 @@ namespace Courier.Web.Controllers
                 CanAssign = IsAdmin && active,
                 CanDeliver = active && CanWorkDelivery(order),
                 CanReattempt = active && order.Status == "Failed" && IsAdmin,
+                ActiveReturn = activeReturn,
+                CanReturn = active && order.Status != "ReturnInProgress" && activeReturn is null && CanWorkDelivery(order),
                 SentOtp = TempData["SentOtp"] as string
             });
         }
@@ -361,7 +406,7 @@ namespace Courier.Web.Controllers
 
         private async Task<IReadOnlyList<OrderDto>> LoadRouteCandidatesAsync()
         {
-            var all = await _delivery.GetForAdminAsync(null, null, null, null, 1, 200);
+            var all = await _delivery.GetForAdminAsync(null, null, null, null, false, 1, 200);
             return all.Where(o => o.Status is not ("Delivered" or "Cancelled" or "Returned")).ToList();
         }
 

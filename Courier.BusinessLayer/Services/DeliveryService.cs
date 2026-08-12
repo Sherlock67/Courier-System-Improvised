@@ -13,13 +13,14 @@ namespace Courier.BusinessLayer.Services
     /// </summary>
     public interface IDeliveryService
     {
-        Task<IReadOnlyList<OrderDto>> GetForAdminAsync(string? status, Guid? agentId, DateTime? routeDate, bool? assigned, int page = 1, int pageSize = 20);
+        Task<IReadOnlyList<OrderDto>> GetForAdminAsync(string? status, Guid? agentId, DateTime? routeDate, bool? assigned, bool lateOnly = false, int page = 1, int pageSize = 20);
         Task<IReadOnlyList<OrderDto>> GetForAgentAsync(Guid agentId, DateTime? routeDate = null);
         Task<ServiceResult<OrderDto>> GetByIdAsync(Guid orderId);
         Task<IReadOnlyList<DeliveryAttemptDto>> GetAttemptsAsync(Guid orderId);
         Task<IReadOnlyList<AgentOption>> GetAgentsAsync();
 
         Task<ServiceResult<OrderDto>> AssignAgentAsync(Guid orderId, Guid agentId, Guid actorId, string? ip = null);
+        Task<ServiceResult<int>> BulkAssignAsync(IReadOnlyList<Guid> orderIds, Guid agentId, Guid actorId, string? ip = null);
         Task<ServiceResult<int>> PlanRouteAsync(Guid agentId, DateTime routeDate, IReadOnlyList<Guid> orderedOrderIds, Guid actorId, string? ip = null);
 
         /// <summary>Generates and "sends" a delivery OTP; returns the code (shown in demo mode).</summary>
@@ -40,17 +41,19 @@ namespace Courier.BusinessLayer.Services
 
         private readonly ApplicationDbContext _db;
         private readonly IActivityLogService _activityLog;
+        private readonly ITrackingService _tracking;
 
-        public DeliveryService(ApplicationDbContext db, IActivityLogService activityLog)
+        public DeliveryService(ApplicationDbContext db, IActivityLogService activityLog, ITrackingService tracking)
         {
             _db = db;
             _activityLog = activityLog;
+            _tracking = tracking;
         }
 
         // ---- Queries ----
 
         public async Task<IReadOnlyList<OrderDto>> GetForAdminAsync(
-            string? status, Guid? agentId, DateTime? routeDate, bool? assigned, int page = 1, int pageSize = 20)
+            string? status, Guid? agentId, DateTime? routeDate, bool? assigned, bool lateOnly = false, int page = 1, int pageSize = 20)
         {
             if (page < 1) page = 1;
             if (pageSize is < 1 or > 200) pageSize = 20;
@@ -71,6 +74,14 @@ namespace Courier.BusinessLayer.Services
 
             if (assigned == true) q = q.Where(o => o.AssignedAgentId != null);
             else if (assigned == false) q = q.Where(o => o.AssignedAgentId == null);
+
+            if (lateOnly)
+            {
+                var now = DateTime.UtcNow;
+                q = q.Where(o => o.DeliveredAtUtc == null
+                              && o.EstimatedDeliveryUtc != null && o.EstimatedDeliveryUtc < now
+                              && !TerminalStatuses.Contains(o.Status));
+            }
 
             var orders = await q
                 .OrderByDescending(o => o.CreatedAtUtc)
@@ -162,6 +173,38 @@ namespace Courier.BusinessLayer.Services
             return await GetByIdAsync(orderId);
         }
 
+        public async Task<ServiceResult<int>> BulkAssignAsync(
+            IReadOnlyList<Guid> orderIds, Guid agentId, Guid actorId, string? ip = null)
+        {
+            if (orderIds.Count == 0)
+                return ServiceResult<int>.Fail("Select at least one delivery to assign.", ErrorType.Validation);
+
+            var agent = await FindAgentAsync(agentId);
+            if (agent is null)
+                return ServiceResult<int>.Fail("Selected agent is not a valid delivery agent.", ErrorType.Validation);
+
+            var ids = orderIds.ToHashSet();
+            var orders = await _db.Orders.Where(o => ids.Contains(o.OrderId)).ToListAsync();
+            var now = DateTime.UtcNow;
+            var assigned = 0;
+
+            foreach (var order in orders)
+            {
+                if (TerminalStatuses.Contains(order.Status)) continue;
+                order.AssignedAgentId = agentId;
+                if (order.Status == OrderStatus.Pending)
+                    order.Status = OrderStatus.Confirmed;
+                order.UpdatedAtUtc = now;
+                assigned++;
+            }
+
+            await _db.SaveChangesAsync();
+            await _activityLog.LogAsync("DeliveryBulkAssigned", actorId,
+                $"{assigned} delivery(ies) assigned to {agent.FirstName} {agent.LastName}.", ip);
+
+            return ServiceResult<int>.Ok(assigned);
+        }
+
         public async Task<ServiceResult<int>> PlanRouteAsync(
             Guid agentId, DateTime routeDate, IReadOnlyList<Guid> orderedOrderIds, Guid actorId, string? ip = null)
         {
@@ -174,7 +217,7 @@ namespace Courier.BusinessLayer.Services
             var ids = orderedOrderIds.ToHashSet();
             var orders = await _db.Orders.Where(o => ids.Contains(o.OrderId)).ToListAsync();
             var now = DateTime.UtcNow;
-            var planned = 0;
+            var plannedIds = new List<Guid>();
 
             for (var i = 0; i < orderedOrderIds.Count; i++)
             {
@@ -189,14 +232,18 @@ namespace Courier.BusinessLayer.Services
                     order.DeliveryOtp = GenerateOtp();
                 order.OtpVerified = false;
                 order.UpdatedAtUtc = now;
-                planned++;
+                plannedIds.Add(order.OrderId);
             }
 
             await _db.SaveChangesAsync();
             await _activityLog.LogAsync("DeliveryRoutePlanned", actorId,
-                $"Route planned for {agent.FirstName} {agent.LastName} on {routeDate:yyyy-MM-dd}: {planned} stop(s).", ip);
+                $"Route planned for {agent.FirstName} {agent.LastName} on {routeDate:yyyy-MM-dd}: {plannedIds.Count} stop(s).", ip);
 
-            return ServiceResult<int>.Ok(planned);
+            foreach (var id in plannedIds)
+                await _tracking.AddEventAsync(id, OrderStatus.OutForDelivery,
+                    description: "Out for delivery with our courier.", actorId: actorId, occurredAtUtc: now);
+
+            return ServiceResult<int>.Ok(plannedIds.Count);
         }
 
         // ---- OTP ----
@@ -288,11 +335,20 @@ namespace Courier.BusinessLayer.Services
 
             order.Status = request.IsPartial ? OrderStatus.PartiallyDelivered : OrderStatus.Delivered;
             order.ReattemptScheduledDate = null;
+            if (!request.IsPartial)
+                order.DeliveredAtUtc = now; // stamps SLA / on-time metrics
             order.UpdatedAtUtc = now;
 
             await _db.SaveChangesAsync();
             await _activityLog.LogAsync("DeliveryConfirmed", actorId,
                 $"Order {order.OrderNumber} {(request.IsPartial ? $"partially delivered ({delivered}/{total})" : "delivered")}.", ip);
+
+            // Record the checkpoint on the customer's tracking timeline.
+            await _tracking.AddEventAsync(order.OrderId, order.Status,
+                description: request.IsPartial
+                    ? $"Partial delivery — {delivered} of {total} parcels handed to the recipient."
+                    : "Parcel delivered to the recipient.",
+                actorId: actorId, occurredAtUtc: now);
 
             return await GetByIdAsync(orderId);
         }
@@ -335,6 +391,9 @@ namespace Courier.BusinessLayer.Services
             await _activityLog.LogAsync("DeliveryFailed", actorId,
                 $"Order {order.OrderNumber} delivery failed ({reason}){(request.ReattemptDate.HasValue ? $", reattempt {request.ReattemptDate:yyyy-MM-dd}" : "")}.", ip);
 
+            await _tracking.AddEventAsync(order.OrderId, OrderStatus.Failed,
+                description: "Delivery attempt was unsuccessful.", actorId: actorId, occurredAtUtc: now);
+
             return await GetByIdAsync(orderId);
         }
 
@@ -351,11 +410,15 @@ namespace Courier.BusinessLayer.Services
             order.RouteSequence = null;
             order.OtpVerified = false;
             order.Status = OrderStatus.OutForDelivery;
-            order.UpdatedAtUtc = DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+            order.UpdatedAtUtc = now;
 
             await _db.SaveChangesAsync();
             await _activityLog.LogAsync("DeliveryReattemptScheduled", actorId,
                 $"Order {order.OrderNumber} reattempt scheduled for {reattemptDate:yyyy-MM-dd}.", ip);
+
+            await _tracking.AddEventAsync(order.OrderId, OrderStatus.OutForDelivery,
+                description: $"Delivery reattempt scheduled for {reattemptDate:dd MMM yyyy}.", actorId: actorId, occurredAtUtc: now);
 
             return await GetByIdAsync(orderId);
         }
@@ -378,6 +441,7 @@ namespace Courier.BusinessLayer.Services
             .Include(o => o.Merchant)
             .Include(o => o.AssignedAgent)
             .Include(o => o.Documents)
+            .Include(o => o.Pickup)
             .AsNoTracking();
 
         private Task<User?> FindAgentAsync(Guid agentId) => _db.Users.FirstOrDefaultAsync(u =>

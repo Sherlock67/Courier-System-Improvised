@@ -57,6 +57,7 @@ namespace Courier.BusinessLayer.Services
                 Name = name,
                 Description = request.Description?.Trim(),
                 IsActive = request.IsActive,
+                SlaDays = request.SlaDays < 1 ? 3 : request.SlaDays,
                 CreatedAtUtc = now,
                 UpdatedAtUtc = now
             };
@@ -81,6 +82,7 @@ namespace Courier.BusinessLayer.Services
             category.Name = name;
             category.Description = request.Description?.Trim();
             category.IsActive = request.IsActive;
+            category.SlaDays = request.SlaDays < 1 ? 3 : request.SlaDays;
             category.UpdatedAtUtc = DateTime.UtcNow;
             await _db.SaveChangesAsync();
             await _activityLog.LogAsync("ParcelCategoryUpdated", null, $"Category '{name}' updated.", ip);

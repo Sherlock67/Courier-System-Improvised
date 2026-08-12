@@ -15,6 +15,7 @@ namespace Courier.Web.Models
         public Guid? AgentId { get; set; }
         public DateTime? RouteDate { get; set; }
         public string? Assigned { get; set; } // "yes" | "no" | null
+        public bool LateOnly { get; set; }
 
         public IEnumerable<SelectListItem> AgentOptions { get; set; } = new List<SelectListItem>();
         public IEnumerable<SelectListItem> StatusOptions { get; set; } = new List<SelectListItem>();
@@ -26,6 +27,18 @@ namespace Courier.Web.Models
         public IReadOnlyList<OrderDto> Stops { get; set; } = new List<OrderDto>();
         public DateTime? RouteDate { get; set; }
         public bool ShowingToday { get; set; }
+    }
+
+    /// <summary>Printable run sheet / manifest for an agent's route.</summary>
+    public class ManifestViewModel
+    {
+        public IReadOnlyList<OrderDto> Stops { get; set; } = new List<OrderDto>();
+        public string AgentName { get; set; } = "";
+        public DateTime? RouteDate { get; set; }
+        public DateTime GeneratedAtUtc { get; set; } = DateTime.UtcNow;
+
+        public decimal TotalCod => Stops.Sum(s => s.CodAmount);
+        public int StopCount => Stops.Count;
     }
 
     /// <summary>Delivery detail + the actions available to the current role.</summary>
@@ -40,6 +53,12 @@ namespace Courier.Web.Models
         public bool CanAssign { get; set; }   // admin, non-terminal
         public bool CanDeliver { get; set; }  // admin or assigned agent, active + out for delivery/assigned
         public bool CanReattempt { get; set; }// failed order
+
+        /// <summary>Whether a return-to-origin can be raised for this parcel.</summary>
+        public bool CanReturn { get; set; }
+
+        /// <summary>An open return for this parcel, if any.</summary>
+        public ParcelReturnDto? ActiveReturn { get; set; }
 
         /// <summary>OTP just generated (shown once in demo mode).</summary>
         public string? SentOtp { get; set; }
