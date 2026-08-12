@@ -122,11 +122,13 @@ namespace Courier.DataAccessLayer.Data
                       .HasForeignKey(o => o.ParcelCategoryId)
                       .OnDelete(DeleteBehavior.SetNull);
 
-                // Delivery agent is optional; unassign if the agent account is removed.
+                // Restrict (not SetNull): Users already reaches Orders via
+                // Merchant, and SQL Server forbids multiple cascade paths.
+                // Unassign the agent in the service before deleting the account.
                 entity.HasOne(o => o.AssignedAgent)
                       .WithMany()
                       .HasForeignKey(o => o.AssignedAgentId)
-                      .OnDelete(DeleteBehavior.SetNull);
+                      .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasIndex(o => o.AssignedAgentId);
                 entity.HasIndex(o => o.RouteDate);
@@ -181,11 +183,13 @@ namespace Courier.DataAccessLayer.Data
                       .HasForeignKey(p => p.RequestedByUserId)
                       .OnDelete(DeleteBehavior.Restrict);
 
-                // Rider is optional; unassign if the agent account is removed.
+                // Restrict (not SetNull): Users already reaches Pickups via
+                // Merchant, and SQL Server forbids multiple cascade paths.
+                // Unassign the rider in the service before deleting the account.
                 entity.HasOne(p => p.AssignedRider)
                       .WithMany()
                       .HasForeignKey(p => p.AssignedRiderId)
-                      .OnDelete(DeleteBehavior.SetNull);
+                      .OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<TrackingEvent>(entity =>
