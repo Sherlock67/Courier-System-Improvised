@@ -1,0 +1,80 @@
+@model TrackingSearchViewModel
+@{
+    ViewData["Title"] = "Track your parcel";
+}
+
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+
+<div class="track-hero mb-4">
+    <span class="track-hero__icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+    </span>
+    <h2 class="mb-1">Track your parcel</h2>
+    <p class="text-muted mb-4">Enter the tracking number from your shipping notification to follow the delivery in real time. No account needed.</p>
+
+    <form asp-action="Index" method="post" class="track-search">
+        <input asp-for="TrackingNumber" class="form-control track-search__input"
+               placeholder="e.g. CMS1000000002" autocomplete="off" spellcheck="false" autofocus />
+        <button type="submit" class="btn btn-primary track-search__btn">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+            Track
+        </button>
+    </form>
+    <span asp-validation-for="TrackingNumber" class="text-danger d-block mt-2"></span>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body p-4 text-center">
+                <span class="track-how__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+                </span>
+                <h6 class="mt-3 mb-1">Find your number</h6>
+                <p class="text-muted small mb-0">It looks like <code>CMS</code> followed by 10 digits, on your shipping confirmation or SMS.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body p-4 text-center">
+                <span class="track-how__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </span>
+                <h6 class="mt-3 mb-1">Follow the journey</h6>
+                <p class="text-muted small mb-0">See each checkpoint from pickup to your doorstep, with the current hub and location.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body p-4 text-center">
+                <span class="track-how__icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </span>
+                <h6 class="mt-3 mb-1">Know when it arrives</h6>
+                <p class="text-muted small mb-0">Get the estimated delivery date and see if your parcel is running on time.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .track-how__icon {
+            width: 52px; height: 52px; border-radius: 14px;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(99, 102, 241, .1); color: var(--brand-1);
+        }
+        .track-how__icon svg { width: 26px; height: 26px; }
+    </style>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

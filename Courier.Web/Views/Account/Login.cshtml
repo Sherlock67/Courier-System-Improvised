@@ -58,6 +58,9 @@
         <p class="auth-meta">
             Are you a business? <a asp-controller="Merchant" asp-action="Register" class="auth-link">Register as a merchant</a>
         </p>
+        <p class="auth-meta">
+            Just tracking a parcel? <a asp-controller="Track" asp-action="Index" class="auth-link">Track without signing in</a>
+        </p>
 
         @if (demoMode)
         {
