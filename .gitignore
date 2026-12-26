@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Runtime parcel uploads (user content)
+Courier.Web/wwwroot/uploads/
+
+# Production secrets (DB password, JWT key) - never commit
+appsettings.Production.json
+**/appsettings.Production.json
