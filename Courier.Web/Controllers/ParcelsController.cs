@@ -171,8 +171,33 @@ namespace Courier.Web.Controllers
                 Parcel = parcel,
                 Documents = await _documentService.GetForOrderAsync(id),
                 BarcodeSvg = _barcodeService.Code128Svg(parcel.TrackingNumber),
-                QrSvg = _barcodeService.QrSvg(parcel.TrackingNumber)
+                QrSvg = _barcodeService.QrSvg(parcel.TrackingNumber),
+                AllowedStatuses = Enum.TryParse<Courier.DataAccessLayer.Model.OrderStatus>(parcel.Status, out var current)
+                    ? OrderService.GetMerchantTransitions(current).Select(s => s.ToString()).ToList()
+                    : new List<string>()
             });
+        }
+
+        // ---- Status ----
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateStatus(Guid id, string status, string? location)
+        {
+            var merchantId = await GetMerchantIdAsync();
+            if (merchantId is null) return NotFound();
+
+            var result = await _orderService.MerchantUpdateStatusAsync(
+                id, merchantId.Value, status ?? string.Empty, CurrentUserId, location, ClientIp);
+
+            if (result.ErrorType == Courier.BusinessLayer.Common.ErrorType.NotFound) return NotFound();
+
+            if (result.Success)
+                TempData["Success"] = status == "Cancelled" ? "Parcel cancelled." : $"Parcel marked {status}.";
+            else
+                TempData["Error"] = result.Error ?? "Could not update the parcel.";
+
+            return RedirectToAction(nameof(Details), new { id });
         }
 
         [HttpGet]

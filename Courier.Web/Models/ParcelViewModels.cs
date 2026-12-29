@@ -87,6 +87,9 @@ namespace Courier.Web.Models
         public IReadOnlyList<ParcelDocumentDto> Documents { get; set; } = new List<ParcelDocumentDto>();
         public string BarcodeSvg { get; set; } = string.Empty;
         public string QrSvg { get; set; } = string.Empty;
+
+        /// <summary>Statuses the merchant may move this parcel to right now (empty once it is out of their hands).</summary>
+        public IReadOnlyList<string> AllowedStatuses { get; set; } = new List<string>();
     }
 
     public class ParcelBulkUploadViewModel

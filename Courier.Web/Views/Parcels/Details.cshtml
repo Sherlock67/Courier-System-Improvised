@@ -61,6 +61,34 @@
             </div>
         </div>
 
+        @if (Model.AllowedStatuses.Count > 0)
+        {
+            <div class="card mb-4">
+                <div class="card-body p-4">
+                    <h5 class="card-title mb-1">Update status</h5>
+                    <p class="text-muted small mb-3">Pickup, transit and delivery updates are recorded by our couriers. You can confirm or cancel the parcel while it is still with you.</p>
+                    <form asp-action="UpdateStatus" asp-route-id="@p.OrderId" method="post" class="row g-2 align-items-end">
+                        <div class="col-sm-4">
+                            <label class="form-label small mb-1" for="status">New status</label>
+                            <select id="status" name="status" class="form-select">
+                                @foreach (var s in Model.AllowedStatuses)
+                                {
+                                    <option value="@s">@s</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-5">
+                            <label class="form-label small mb-1" for="location">Location (optional)</label>
+                            <input id="location" name="location" class="form-control" maxlength="200" placeholder="e.g. Dhaka warehouse" />
+                        </div>
+                        <div class="col-sm-3">
+                            <button type="submit" class="btn btn-primary w-100">Update</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+
         <div class="card">
             <div class="card-body p-4">
                 <h5 class="card-title mb-3">Images &amp; documents</h5>

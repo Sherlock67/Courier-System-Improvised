@@ -7,12 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Courier.BusinessLayer.Services
 {
-    public interface IPasswordResetService
-    {
-        Task<ServiceResult<ForgotPasswordResponse>> RequestResetAsync(ForgotPasswordRequest request, string? ip = null);
-        Task<ServiceResult> ResetAsync(ResetPasswordRequest request, string? ip = null);
-    }
-
     public class PasswordResetService : IPasswordResetService
     {
         private static readonly TimeSpan TokenLifetime = TimeSpan.FromHours(1);

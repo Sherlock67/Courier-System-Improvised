@@ -4,6 +4,17 @@
     --auth-ink: #1e1b4b;
     --auth-muted: #6b7280;
     --auth-ring: rgba(99, 102, 241, .25);
+
+    /* Surfaces — the dark theme (css/theme.css) overrides these. */
+    --auth-card-bg: #ffffff;
+    --auth-input-bg: #f9fafb;
+    --auth-input-focus-bg: #ffffff;
+    --auth-input-border: #e5e7eb;
+    --auth-page-1: #e0e7ff;
+    --auth-page-2: #f3e8ff;
+    --auth-page-3: #eef2ff;
+    --auth-page-4: #faf5ff;
+    --auth-error: #dc2626;
 }
 
 .auth-body {
@@ -11,9 +22,9 @@
     margin: 0;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--auth-ink);
-    background: radial-gradient(1200px 600px at 10% -10%, #e0e7ff 0%, transparent 55%),
-               radial-gradient(1000px 600px at 110% 10%, #f3e8ff 0%, transparent 50%),
-               linear-gradient(135deg, #eef2ff 0%, #faf5ff 100%);
+    background: radial-gradient(1200px 600px at 10% -10%, var(--auth-page-1) 0%, transparent 55%),
+               radial-gradient(1000px 600px at 110% 10%, var(--auth-page-2) 0%, transparent 50%),
+               linear-gradient(135deg, var(--auth-page-3) 0%, var(--auth-page-4) 100%);
 }
 
 .auth-shell {
@@ -27,7 +38,7 @@
 .auth-card {
     width: 100%;
     max-width: 440px;
-    background: #fff;
+    background: var(--auth-card-bg);
     border-radius: 22px;
     box-shadow: 0 24px 70px rgba(79, 70, 229, .18), 0 4px 12px rgba(0, 0, 0, .04);
     overflow: hidden;
@@ -120,8 +131,8 @@
 
 .auth-body-inner .form-floating > .form-control {
     border-radius: 12px;
-    border: 1px solid #e5e7eb;
-    background: #f9fafb;
+    border: 1px solid var(--auth-input-border);
+    background: var(--auth-input-bg);
     padding-top: 1.35rem;
 }
 
@@ -131,7 +142,7 @@
 }
 
 .auth-body-inner .form-control:focus {
-    background: #fff;
+    background: var(--auth-input-focus-bg);
     border-color: var(--auth-grad-1);
     box-shadow: 0 0 0 4px var(--auth-ring);
 }
@@ -205,7 +216,7 @@
 }
 
 .auth-validation {
-    color: #dc2626;
+    color: var(--auth-error);
     font-size: .85rem;
 }
 

@@ -6,13 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Courier.BusinessLayer.Services
 {
-    public interface IProfileService
-    {
-        Task<ServiceResult<UserDto>> GetAsync(Guid userId);
-        Task<ServiceResult<UserDto>> UpdateAsync(Guid userId, UpdateProfileRequest request, string? ip = null);
-        Task<ServiceResult> ChangePasswordAsync(Guid userId, ChangePasswordRequest request, string? ip = null);
-    }
-
     public class ProfileService : IProfileService
     {
         private readonly ApplicationDbContext _db;

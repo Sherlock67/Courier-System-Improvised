@@ -6,25 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Courier.BusinessLayer.Services
 {
-    /// <summary>
-    /// Return-to-origin (RTO) management: raising a return for an undeliverable/refused
-    /// parcel, an admin approving or rejecting it, optionally assigning an agent to carry
-    /// it back, and completing the return (parcel back with the sender).
-    /// </summary>
-    public interface IReturnService
-    {
-        Task<IReadOnlyList<ParcelReturnDto>> GetAllAsync(string? status = null, Guid? assignedAgentId = null, int page = 1, int pageSize = 20);
-        Task<ServiceResult<ParcelReturnDto>> GetByIdAsync(Guid returnId);
-        Task<ParcelReturnDto?> GetActiveForOrderAsync(Guid orderId);
-
-        Task<ServiceResult<ParcelReturnDto>> RequestAsync(Guid orderId, CreateReturnRequest request, Guid actorId, string? ip = null);
-        Task<ServiceResult<ParcelReturnDto>> ApproveAsync(Guid returnId, Guid? agentId, Guid actorId, string? ip = null);
-        Task<ServiceResult<ParcelReturnDto>> RejectAsync(Guid returnId, string? notes, Guid actorId, string? ip = null);
-        Task<ServiceResult<ParcelReturnDto>> CompleteAsync(Guid returnId, string? notes, Guid actorId, string? ip = null);
-
-        IReadOnlyList<ReturnReasonOption> GetReasons();
-    }
-
     public class ReturnService : IReturnService
     {
         private readonly ApplicationDbContext _db;
@@ -72,6 +53,69 @@ namespace Courier.BusinessLayer.Services
                 x.OrderId == orderId && (x.Status == ReturnStatus.Requested || x.Status == ReturnStatus.Approved));
             return r?.ToDto();
         }
+
+        /// <summary>How long after delivery a customer may still ask to return a parcel.</summary>
+        public const int CustomerReturnWindowDays = 7;
+
+        private static readonly ReturnReason[] CustomerReasons =
+            { ReturnReason.CustomerRequested, ReturnReason.DamagedInTransit, ReturnReason.Other };
+
+        public async Task<ParcelReturnDto?> GetLatestForOrderAsync(Guid orderId)
+        {
+            var r = await BaseQuery().Where(x => x.OrderId == orderId)
+                .OrderByDescending(x => x.CreatedAtUtc).FirstOrDefaultAsync();
+            return r?.ToDto();
+        }
+
+        public async Task<ServiceResult<ParcelReturnDto>> RequestForCustomerAsync(
+            Guid orderId, Guid customerId, CreateReturnRequest request, string? ip = null)
+        {
+            var order = await _db.Orders.FirstOrDefaultAsync(o => o.OrderId == orderId);
+            // Someone else's parcel reads as "not found", never "forbidden".
+            if (order is null || order.CustomerId != customerId)
+                return ServiceResult<ParcelReturnDto>.Fail("Order not found.", ErrorType.NotFound);
+
+            if (order.Status is not (OrderStatus.Delivered or OrderStatus.PartiallyDelivered))
+                return ServiceResult<ParcelReturnDto>.Fail(
+                    "You can only return a parcel once it has been delivered.", ErrorType.Validation);
+
+            var deliveredAt = order.DeliveredAtUtc ?? order.UpdatedAtUtc;
+            if (DateTime.UtcNow > deliveredAt.AddDays(CustomerReturnWindowDays))
+                return ServiceResult<ParcelReturnDto>.Fail(
+                    $"The {CustomerReturnWindowDays}-day return window for this parcel has passed.", ErrorType.Validation);
+
+            if (await _db.ParcelReturns.AnyAsync(r => r.OrderId == orderId &&
+                    (r.Status == ReturnStatus.Requested || r.Status == ReturnStatus.Approved)))
+                return ServiceResult<ParcelReturnDto>.Fail("A return is already open for this parcel.", ErrorType.Conflict);
+
+            if (!Enum.TryParse<ReturnReason>(request.Reason, ignoreCase: true, out var reason)
+                || !CustomerReasons.Contains(reason))
+                return ServiceResult<ParcelReturnDto>.Fail("Select a valid return reason.", ErrorType.Validation);
+
+            var now = DateTime.UtcNow;
+            var ret = new ParcelReturn
+            {
+                ParcelReturnId = Guid.NewGuid(),
+                ReturnNumber = await GenerateReturnNumberAsync(),
+                OrderId = orderId,
+                Reason = reason,
+                Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+                Status = ReturnStatus.Requested,
+                RequestedByUserId = customerId,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            };
+
+            _db.ParcelReturns.Add(ret);
+            await _db.SaveChangesAsync();
+            await _activityLog.LogAsync("ReturnRequested", customerId,
+                $"Customer return {ret.ReturnNumber} raised for order {order.OrderNumber} ({reason}).", ip);
+
+            return ServiceResult<ParcelReturnDto>.Ok((await LoadAsync(ret.ParcelReturnId))!.ToDto());
+        }
+
+        public IReadOnlyList<ReturnReasonOption> GetCustomerReasons()
+            => GetReasons().Where(r => CustomerReasons.Any(c => c.ToString() == r.Value)).ToList();
 
         public async Task<ServiceResult<ParcelReturnDto>> RequestAsync(
             Guid orderId, CreateReturnRequest request, Guid actorId, string? ip = null)

@@ -3,12 +3,6 @@ using System.Text;
 
 namespace Courier.BusinessLayer.Security
 {
-    public interface IPasswordHasher
-    {
-        void CreateHash(string password, out byte[] hash, out byte[] salt);
-        bool Verify(string password, byte[] hash, byte[] salt);
-    }
-
     /// <summary>
     /// HMACSHA512-based password hashing, matching the byte[] PasswordHash/PasswordSalt
     /// shape already present on the User entity. The salt is the randomly generated HMAC key.

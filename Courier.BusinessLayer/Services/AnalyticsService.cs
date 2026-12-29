@@ -6,13 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Courier.BusinessLayer.Services
 {
-    public interface IAnalyticsService
-    {
-        Task<AdminDashboardDto> GetAdminDashboardAsync();
-        Task<CustomerDashboardDto> GetCustomerDashboardAsync(Guid customerId);
-        Task<MerchantDashboardDto> GetMerchantDashboardAsync(Guid merchantId);
-    }
-
     public class AnalyticsService : IAnalyticsService
     {
         private readonly ApplicationDbContext _db;

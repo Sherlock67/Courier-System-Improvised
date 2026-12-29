@@ -1,0 +1,197 @@
+/* ===========================================================================
+   Courier — theme layer (light / dark)
+
+   Loaded by BOTH layouts, after site.css / auth.css. Light is the default and lives
+   in those files as :root tokens. This file adds:
+     1. the theme toggle button,
+     2. the dark palette — it only re-points the same tokens, so every component
+        that already uses them follows automatically,
+     3. overrides for Bootstrap 5.1 components, which hard-code light colours
+        (5.1 predates Bootstrap's own data-bs-theme support).
+
+   The active theme is the `data-theme` attribute on <html>, set by js/theme.js.
+   =========================================================================== */
+
+/* ---- 1. Theme toggle ---------------------------------------------------- */
+.theme-toggle {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    height: 36px; min-width: 36px; padding: 0 .55rem;
+    border-radius: 10px; border: 1px solid var(--border, #e8eaf1);
+    background: var(--surface, #fff); color: var(--text-soft, #4b5563);
+    font: inherit; font-size: .875rem; font-weight: 600; line-height: 1;
+    cursor: pointer;
+    transition: color .12s ease, border-color .12s ease, background-color .12s ease, box-shadow .12s ease;
+}
+.theme-toggle:hover { color: var(--brand-1, #6366f1); border-color: var(--brand-1, #6366f1); }
+.theme-toggle:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--ring, rgba(99, 102, 241, .22)); }
+.theme-toggle svg { width: 18px; height: 18px; flex: none; }
+
+/* sidebar variant: full width with a text label */
+.theme-toggle--labeled { width: 100%; height: auto; padding: .45rem .7rem; }
+
+/* sign-in / register pages have no chrome, so the toggle floats in the corner */
+.theme-toggle-float { position: fixed; top: 1rem; right: 1rem; z-index: 1050; }
+.theme-toggle-float .theme-toggle { box-shadow: 0 4px 14px rgba(16, 24, 40, .12); }
+
+/* The button shows the theme you would switch TO: a moon in light mode, a sun in dark. */
+.theme-toggle .tt-sun { display: none; }
+.theme-toggle .tt-moon { display: block; }
+[data-theme="dark"] .theme-toggle .tt-sun { display: block; }
+[data-theme="dark"] .theme-toggle .tt-moon { display: none; }
+
+.theme-toggle__label { display: none; }
+.theme-toggle--labeled .tt-dark { display: inline; }
+[data-theme="dark"] .theme-toggle--labeled .tt-dark { display: none; }
+[data-theme="dark"] .theme-toggle--labeled .tt-light { display: inline; }
+
+/* one-off cross-fade while the user flips the switch (never on first paint) */
+.theme-animating, .theme-animating *, .theme-animating *::before, .theme-animating *::after {
+    transition: background-color .25s ease, border-color .25s ease, color .2s ease, fill .2s ease !important;
+}
+
+@media (max-width: 991.98px) {
+    /* the mobile sidebar footer lays out in a row, so don't stretch the button */
+    .app-sidebar__footer .theme-toggle--labeled { width: auto; }
+}
+
+/* ---- 2. Dark palette ---------------------------------------------------- */
+/* An explicit light choice must beat the <meta name="color-scheme"> OS hint, so native
+   controls don't turn dark on a dark-OS machine when the user picked light. */
+[data-theme="light"] { color-scheme: light; }
+
+[data-theme="dark"] {
+    color-scheme: dark; /* native scrollbars, date pickers, autofill, <select> popups */
+
+    /* site.css tokens */
+    --brand-1: #818cf8;
+    --brand-2: #a78bfa;
+    --ink: #e4e4e7;
+    --ink-strong: #fafafa;
+    --muted: #a1a1aa;
+    --surface: #1c1c1f;
+    --bg: #121214;
+    --border: #2e2e33;
+    --border-soft: #26262a;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35), 0 1px 3px rgba(0, 0, 0, .3);
+    --shadow-md: 0 14px 34px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3);
+    --ring: rgba(129, 140, 248, .32);
+
+    --nav-bg: rgba(28, 28, 31, .92);
+    --surface-sunken: #232326;
+    --thead-bg: #232326;
+    --input-bg: #232326;
+    --input-bg-hover: #2a2a2e;
+    --border-strong: #3f3f46;
+    --text-soft: #b4b4bb;
+    --track-bg: #2e2e33;
+    --track-line: #3f3f46;
+
+    /* soft tones: translucent fills + light text keep contrast on dark surfaces */
+    --tone-green-bg: rgba(34, 197, 94, .16);        --tone-green-fg: #86efac;
+    --tone-emerald-bg: rgba(16, 185, 129, .16);     --tone-emerald-fg: #6ee7b7;
+    --tone-red-bg: rgba(239, 68, 68, .17);          --tone-red-fg: #fca5a5;
+    --tone-amber-bg: rgba(245, 158, 11, .16);       --tone-amber-fg: #fcd34d;
+    --tone-indigo-bg: rgba(99, 102, 241, .22);      --tone-indigo-fg: #a5b4fc;
+    --tone-indigo-soft-bg: rgba(99, 102, 241, .16); --tone-indigo-soft-fg: #a5b4fc;
+    --tone-cyan-bg: rgba(6, 182, 212, .16);         --tone-cyan-fg: #67e8f9;
+    --tone-sky-bg: rgba(14, 165, 233, .16);         --tone-sky-fg: #7dd3fc;
+    --tone-violet-bg: rgba(139, 92, 246, .22);      --tone-violet-fg: #c4b5fd;
+    --tone-orange-bg: rgba(249, 115, 22, .16);      --tone-orange-fg: #fdba74;
+    --tone-gray-bg: rgba(148, 163, 184, .14);       --tone-gray-fg: #cbd5e1;
+
+    /* auth.css tokens */
+    --auth-ink: #f4f4f5;
+    --auth-muted: #c4c4cc;
+    --auth-ring: rgba(129, 140, 248, .35);
+    --auth-card-bg: #242428;
+    --auth-input-bg: #2d2d32;
+    --auth-input-focus-bg: #35353b;
+    --auth-input-border: #5a5a63;
+    --auth-page-1: #2a2a52;
+    --auth-page-2: #26263a;
+    --auth-page-3: #0c0c0e;
+    --auth-page-4: #131316;
+    --auth-error: #f87171;
+}
+
+/* ---- 3. Component overrides (dark only) --------------------------------- */
+
+/* Forms. Backgrounds/borders come from the tokens above; Bootstrap's own text and
+   placeholder colours are what need fixing. */
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .form-select { color: var(--ink); }
+/* (not inside .form-floating, where Bootstrap deliberately hides the placeholder) */
+[data-theme="dark"] :not(.form-floating) > .form-control::placeholder { color: var(--muted); opacity: .75; }
+[data-theme="dark"] .form-control:disabled,
+[data-theme="dark"] .form-control[readonly] { background-color: var(--surface-sunken); opacity: 1; }
+[data-theme="dark"] .form-check-input:not(:checked) {
+    background-color: var(--input-bg);
+    border-color: var(--border-strong);
+}
+[data-theme="dark"] .form-text { color: var(--muted); }
+
+/* Tables */
+[data-theme="dark"] .table {
+    border-color: var(--border);
+    --bs-table-striped-bg: rgba(255, 255, 255, .03);
+    --bs-table-hover-bg: rgba(129, 140, 248, .08);
+}
+
+/* Alerts — site.css styles these via tokens; auth pages only have Bootstrap's. */
+[data-theme="dark"] .alert-success { background: var(--tone-green-bg); color: var(--tone-green-fg); }
+[data-theme="dark"] .alert-danger  { background: var(--tone-red-bg);   color: var(--tone-red-fg); }
+[data-theme="dark"] .alert-warning { background: var(--tone-amber-bg); color: var(--tone-amber-fg); }
+[data-theme="dark"] .alert-info    { background: var(--tone-sky-bg);   color: var(--tone-sky-fg); }
+
+/* Other Bootstrap surfaces */
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .list-group-item,
+[data-theme="dark"] .page-link { background-color: var(--surface); border-color: var(--border); color: var(--ink); }
+[data-theme="dark"] .dropdown-item { color: var(--ink); }
+[data-theme="dark"] .dropdown-item:hover,
+[data-theme="dark"] .dropdown-item:focus { background: rgba(129, 140, 248, .14); color: var(--ink-strong); }
+[data-theme="dark"] .dropdown-divider { border-color: var(--border); }
+[data-theme="dark"] .card-header,
+[data-theme="dark"] .card-footer { background-color: var(--surface-sunken); border-color: var(--border); }
+[data-theme="dark"] .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+[data-theme="dark"] .app-navbar .navbar-toggler { border-color: var(--border-strong); }
+[data-theme="dark"] .app-navbar .navbar-toggler-icon { filter: invert(1); }
+
+/* Small fixes where a light literal remained on purpose in site.css */
+[data-theme="dark"] .btn-outline-secondary:hover { border-color: var(--border-strong); }
+[data-theme="dark"] .role-admin { color: #c4b5fd; }
+[data-theme="dark"] .count-chip.is-zero { color: var(--muted); }
+[data-theme="dark"] .accent-neutral { border-left-color: var(--border-strong); }
+[data-theme="dark"] .timeline-dot { background: var(--border-strong); }
+[data-theme="dark"] .timeline-item:first-child .timeline-dot { background: var(--brand-1); }
+[data-theme="dark"] .tl-delivered .timeline-dot { background: #16a34a; }
+[data-theme="dark"] .tl-cancelled .timeline-dot,
+[data-theme="dark"] .tl-returned .timeline-dot { background: #dc2626; }
+[data-theme="dark"] .doc-del .icon-btn { background: rgba(28, 28, 31, .92); }
+[data-theme="dark"] .confirm-modal__backdrop { background: rgba(0, 0, 0, .65); }
+[data-theme="dark"] .confirm-modal__dialog { box-shadow: 0 30px 70px rgba(0, 0, 0, .6); }
+[data-theme="dark"] .hero { box-shadow: 0 26px 60px rgba(0, 0, 0, .45); }
+[data-theme="dark"] .theme-toggle-float .theme-toggle { box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+
+/* The barcode / QR panel stays white in both themes: scanners need a light quiet zone. */
+[data-theme="dark"] .code-panel { background: #fff; }
+
+/* Auth pages: brand-purple text is too dim on the dark card, so lighten it. */
+[data-theme="dark"] .auth-link,
+[data-theme="dark"] .auth-section-title { color: #a5b4fc; }
+[data-theme="dark"] .auth-demo code { color: #a5b4fc; }
+
+/* Auth pages in dark: the card must stand out from the page, and inputs/labels must be
+   clearly readable — so a visible edge, a deeper shadow, and brighter secondary text. */
+[data-theme="dark"] .auth-card {
+    border: 1px solid #3f3f48;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .04);
+}
+[data-theme="dark"] .auth-body-inner .form-floating > label,
+[data-theme="dark"] .auth-body-inner .form-check-label { color: #d4d4dc; }
+[data-theme="dark"] .auth-body-inner .form-control:focus { border-color: var(--brand-1); }
+[data-theme="dark"] .auth-demo { border-color: #4a4a54; background: #2d2d32; }
+[data-theme="dark"] .auth-link,
+[data-theme="dark"] .auth-section-title,
+[data-theme="dark"] .auth-demo code { color: #c7d2fe; }

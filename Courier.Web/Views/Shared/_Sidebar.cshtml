@@ -80,6 +80,7 @@
             <span class="nav-avatar">@sideInitial</span>
             <span class="app-sidebar__user-name">@sideName</span>
         </a>
+        <partial name="_ThemeToggle" model="true" />
         <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
             <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Logout</button>
         </form>

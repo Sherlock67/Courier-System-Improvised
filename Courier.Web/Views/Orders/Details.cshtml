@@ -1,14 +1,24 @@
-@model Courier.BusinessLayer.Dtos.OrderDto
+@model OrderDetailsViewModel
 @{
-    ViewData["Title"] = $"Order {Model.OrderNumber}";
+    var o = Model.Order;
+    ViewData["Title"] = $"Order {o.OrderNumber}";
 }
 
 <div class="row justify-content-center">
     <div class="col-md-8">
+        @if (TempData["Success"] is string ok)
+        {
+            <div class="alert alert-success">@ok</div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-danger">@err</div>
+        }
+
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <h2 class="mb-0">Order <code>@Model.OrderNumber</code></h2>
+            <h2 class="mb-0">Order <code>@o.OrderNumber</code></h2>
             <div class="d-flex gap-2">
-                <a asp-controller="Tracking" asp-action="Details" asp-route-id="@Model.TrackingNumber" class="btn btn-primary btn-sm">
+                <a asp-controller="Tracking" asp-action="Details" asp-route-id="@o.TrackingNumber" class="btn btn-primary btn-sm">
                     <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                     Track parcel
                 </a>
@@ -19,21 +29,21 @@
         <div class="card shadow-sm">
             <div class="card-body">
                 <div class="mb-3">
-                    <span class="badge bg-secondary fs-6">@Model.Status</span>
+                    <span class="badge bg-secondary fs-6">@o.Status</span>
                 </div>
                 <dl class="row mb-0">
                     <dt class="col-sm-4">Tracking number</dt>
-                    <dd class="col-sm-8"><code>@Model.TrackingNumber</code></dd>
+                    <dd class="col-sm-8"><code>@o.TrackingNumber</code></dd>
 
-                    <dt class="col-sm-4">@(Model.DeliveredAtUtc.HasValue ? "Delivered" : "Estimated delivery")</dt>
+                    <dt class="col-sm-4">@(o.DeliveredAtUtc.HasValue ? "Delivered" : "Estimated delivery")</dt>
                     <dd class="col-sm-8">
-                        @if (Model.DeliveredAtUtc.HasValue)
+                        @if (o.DeliveredAtUtc.HasValue)
                         {
-                            @Model.DeliveredAtUtc.Value.ToString("dd MMM yyyy")
+                            @o.DeliveredAtUtc.Value.ToString("dd MMM yyyy")
                         }
-                        else if (Model.EstimatedDeliveryUtc.HasValue)
+                        else if (o.EstimatedDeliveryUtc.HasValue)
                         {
-                            @Model.EstimatedDeliveryUtc.Value.ToString("dd MMM yyyy")
+                            @o.EstimatedDeliveryUtc.Value.ToString("dd MMM yyyy")
                         }
                         else
                         {
@@ -42,27 +52,81 @@
                     </dd>
 
                     <dt class="col-sm-4">Recipient</dt>
-                    <dd class="col-sm-8">@Model.RecipientName @(string.IsNullOrWhiteSpace(Model.RecipientPhone) ? "" : "· " + Model.RecipientPhone)</dd>
+                    <dd class="col-sm-8">@o.RecipientName @(string.IsNullOrWhiteSpace(o.RecipientPhone) ? "" : "· " + o.RecipientPhone)</dd>
 
                     <dt class="col-sm-4">Delivery address</dt>
-                    <dd class="col-sm-8">@Model.DeliveryAddress</dd>
+                    <dd class="col-sm-8">@o.DeliveryAddress</dd>
 
                     <dt class="col-sm-4">Item</dt>
-                    <dd class="col-sm-8">@(Model.ItemDescription ?? "—")</dd>
+                    <dd class="col-sm-8">@(o.ItemDescription ?? "—")</dd>
 
                     <dt class="col-sm-4">Merchant</dt>
-                    <dd class="col-sm-8">@(Model.MerchantName ?? "Self-booked")</dd>
+                    <dd class="col-sm-8">@(o.MerchantName ?? "Self-booked")</dd>
 
                     <dt class="col-sm-4">Amount</dt>
-                    <dd class="col-sm-8">@Model.Amount.ToString("0.00")</dd>
+                    <dd class="col-sm-8">@o.Amount.ToString("0.00")</dd>
 
                     <dt class="col-sm-4">COD amount</dt>
-                    <dd class="col-sm-8">@Model.CodAmount.ToString("0.00")</dd>
+                    <dd class="col-sm-8">@o.CodAmount.ToString("0.00")</dd>
 
                     <dt class="col-sm-4">Placed (UTC)</dt>
-                    <dd class="col-sm-8">@Model.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</dd>
+                    <dd class="col-sm-8">@o.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</dd>
                 </dl>
             </div>
         </div>
+
+        @if (Model.Return is not null)
+        {
+            var r = Model.Return;
+            <div class="card shadow-sm mt-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0">Return <code>@r.ReturnNumber</code></h5>
+                        <span class="badge bg-secondary">@r.Status</span>
+                    </div>
+                    <p class="text-muted small mb-1">Requested @r.CreatedAtUtc.ToString("dd MMM yyyy") · Reason: @r.Reason</p>
+                    @if (!string.IsNullOrWhiteSpace(r.ResolutionNotes))
+                    {
+                        <p class="mb-0">@r.ResolutionNotes</p>
+                    }
+                    else if (r.Status == "Requested")
+                    {
+                        <p class="mb-0">Our team is reviewing your request.</p>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (Model.CanCancel)
+        {
+            <div class="card shadow-sm mt-3">
+                <div class="card-body">
+                    <h5 class="mb-1">Cancel this order</h5>
+                    <p class="text-muted small">You can cancel until the parcel has been collected. This cannot be undone.</p>
+                    <form asp-action="Cancel" method="post"
+                          data-confirm="This order will be cancelled and can't be restored."
+                          data-confirm-title="Cancel order?" data-confirm-action="Cancel order">
+                        <input type="hidden" name="Id" value="@o.OrderId" />
+                        <div class="mb-2">
+                            <input name="Reason" class="form-control" maxlength="300" placeholder="Reason (optional)" />
+                        </div>
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Cancel order</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (Model.CanRequestReturn)
+        {
+            <div class="card shadow-sm mt-3">
+                <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <h5 class="mb-1">Need to send it back?</h5>
+                        <p class="text-muted small mb-0">You can request a return within @Model.ReturnWindowDays days of delivery.</p>
+                    </div>
+                    <a asp-action="RequestReturn" asp-route-id="@o.OrderId" class="btn btn-outline-primary btn-sm">Request a return</a>
+                </div>
+            </div>
+        }
     </div>
 </div>
